@@ -5,7 +5,7 @@ const MaintenanceModel = require("../models/assets_maintanance_model");
 const ObjectId = mongoose.Types.ObjectId;
 
 // GET all maintenance records
-router.get("/assetMaintenance", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const maintenanceRecords = await MaintenanceModel.find();
     res.json(maintenanceRecords);
@@ -15,7 +15,7 @@ router.get("/assetMaintenance", async (req, res) => {
 });
 
 // GET a specific maintenance record by MaintenanceID
-router.get("/assetMaintenance/:MaintenanceID", async (req, res) => {
+router.get("/:MaintenanceID", async (req, res) => {
   try {
     const maintenanceID = req.params.MaintenanceID;
 
@@ -38,7 +38,7 @@ router.get("/assetMaintenance/:MaintenanceID", async (req, res) => {
 
 
 // POST a new maintenance record
-router.post("/assetMaintenance", async (req, res) => {
+router.post("/", async (req, res) => {
   try {
     const newMaintenanceRecord = new MaintenanceModel(req.body);
     const savedMaintenanceRecord = await newMaintenanceRecord.save();
@@ -49,7 +49,7 @@ router.post("/assetMaintenance", async (req, res) => {
 });
 
 // PUT (update) an existing maintenance record by MaintenanceID
-router.put("/assetMaintenance/:MaintenanceID", async (req, res) => {
+router.put("/:MaintenanceID", async (req, res) => {
   try {
     const maintenanceID = req.params.MaintenanceID;
 
@@ -75,7 +75,7 @@ router.put("/assetMaintenance/:MaintenanceID", async (req, res) => {
 });
 
 // DELETE a maintenance record by MaintenanceID
-router.delete("/assetMaintenance/:MaintenanceID", async (req, res) => {
+router.delete("/:MaintenanceID", async (req, res) => {
   try {
     const maintenanceID = req.params.MaintenanceID;
 

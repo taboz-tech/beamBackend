@@ -5,7 +5,7 @@ const AssetsModel = require("../models/assets_model");
 const ObjectId = mongoose.Types.ObjectId;
 
 // GET all assets
-router.get("/assets", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const assets = await AssetsModel.find();
     res.json(assets);
@@ -15,7 +15,7 @@ router.get("/assets", async (req, res) => {
 });
 
 // PUT (update) an existing asset record by assetID
-router.put("/assets/:assetID", async (req, res) => {
+router.put("/:assetID", async (req, res) => {
   try {
     const assetID = req.params.assetID;
 
@@ -41,7 +41,7 @@ router.put("/assets/:assetID", async (req, res) => {
 });
 
 // GET a specific asset by AssetID
-router.get("/assets/:AssetID", async (req, res) => {
+router.get("/:AssetID", async (req, res) => {
   try {
     const assetId = req.params.AssetID;
 
@@ -63,7 +63,7 @@ router.get("/assets/:AssetID", async (req, res) => {
 });
 
 // POST a new asset
-router.post("/assets", async (req, res) => {
+router.post("/", async (req, res) => {
   try {
     const newAsset = new AssetsModel(req.body);
     const savedAsset = await newAsset.save();
@@ -77,7 +77,7 @@ router.post("/assets", async (req, res) => {
 
 
 // DELETE an asset by AssetID
-router.delete("/assets/:AssetID", async (req, res) => {
+router.delete("/:AssetID", async (req, res) => {
   try {
     const assetId = req.params.AssetID;
 

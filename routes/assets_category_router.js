@@ -5,7 +5,7 @@ const CategoryModel = require("../models/assets_category_model");
 const ObjectId = mongoose.Types.ObjectId;
 
 // GET all asset categories
-router.get("/assetCategories", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const categories = await CategoryModel.find();
     res.json(categories);
@@ -15,7 +15,7 @@ router.get("/assetCategories", async (req, res) => {
 });
 
 // GET a specific asset category by CategoryID
-router.get("/assetCategories/:CategoryID", async (req, res) => {
+router.get("/:CategoryID", async (req, res) => {
   try {
     const categoryID = req.params.CategoryID;
 
@@ -37,7 +37,7 @@ router.get("/assetCategories/:CategoryID", async (req, res) => {
 });
 
 // POST a new asset category
-router.post("/assetCategories", async (req, res) => {
+router.post("/", async (req, res) => {
   try {
     const newCategory = new CategoryModel(req.body);
     const savedCategory = await newCategory.save();
@@ -49,7 +49,7 @@ router.post("/assetCategories", async (req, res) => {
 
 
 // PUT (update) an existing asset category by CategoryID
-router.put("/assetCategories/:CategoryID", async (req, res) => {
+router.put("/:CategoryID", async (req, res) => {
   try {
     const categoryID = req.params.CategoryID;
 
@@ -76,7 +76,7 @@ router.put("/assetCategories/:CategoryID", async (req, res) => {
 
 
 // DELETE an asset category by CategoryID
-router.delete("/assetCategories/:CategoryID", async (req, res) => {
+router.delete("/:CategoryID", async (req, res) => {
   try {
     const categoryID = req.params.CategoryID;
 

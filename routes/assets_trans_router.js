@@ -6,7 +6,7 @@ const ObjectId = mongoose.Types.ObjectId;
 
 
 // GET all transactions
-router.get("/assetTransactions", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const transactions = await TransactionModel.find();
     res.json(transactions);
@@ -15,7 +15,7 @@ router.get("/assetTransactions", async (req, res) => {
   }
 });
 // GET a specific transaction by TransactionID
-router.get("/assetTransactions/:TransactionID", async (req, res) => {
+router.get("/:TransactionID", async (req, res) => {
   try {
     const transactionID = req.params.TransactionID;
 
@@ -37,7 +37,7 @@ router.get("/assetTransactions/:TransactionID", async (req, res) => {
 });
 
 // POST a new transaction
-router.post("/assetTransactions", async (req, res) => {
+router.post("/", async (req, res) => {
   try {
     const newTransaction = new TransactionModel(req.body);
     const savedTransaction = await newTransaction.save();
@@ -48,7 +48,7 @@ router.post("/assetTransactions", async (req, res) => {
 });
 
 // PUT (update) an existing transaction by TransactionID
-router.put("/assetTransactions/:TransactionID", async (req, res) => {
+router.put("/:TransactionID", async (req, res) => {
   try {
     const transactionID = req.params.TransactionID;
 
@@ -74,7 +74,7 @@ router.put("/assetTransactions/:TransactionID", async (req, res) => {
 });
 
 // DELETE a transaction by TransactionID
-router.delete("/assetTransactions/:TransactionID", async (req, res) => {
+router.delete("/:TransactionID", async (req, res) => {
   try {
     const transactionID = req.params.TransactionID;
 

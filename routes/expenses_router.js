@@ -5,7 +5,7 @@ const ExpenseModel = require("../models/expense_model");
 const ObjectId = mongoose.Types.ObjectId;
 
 // GET all expenses
-router.get("/expenses", async (req, res) => {
+router.get("/", async (req, res) => {
     try {
       const expenses = await ExpenseModel.find();
       res.json(expenses);
@@ -15,7 +15,7 @@ router.get("/expenses", async (req, res) => {
   });
 
 // GET a specific expense by ExpenseID
-router.get("/expenses/:expenseID", async (req, res) => {
+router.get("/:expenseID", async (req, res) => {
     try {
       const expenseId = req.params.expenseID;
   
@@ -37,7 +37,7 @@ router.get("/expenses/:expenseID", async (req, res) => {
   });
 
 // POST a new expense
-router.post("/expenses", async (req, res) => {
+router.post("/", async (req, res) => {
     try {
       const newExpense = new ExpenseModel(req.body);
       const savedExpense = await newExpense.save();
@@ -48,7 +48,7 @@ router.post("/expenses", async (req, res) => {
   });
 
 // PUT (update) an existing expense record by expenseID
-router.put("/expenses/:expenseID", async (req, res) => {
+router.put("/:expenseID", async (req, res) => {
     try {
       const expenseId = req.params.expenseID;
   
@@ -74,7 +74,7 @@ router.put("/expenses/:expenseID", async (req, res) => {
   });
 
 // DELETE an expense by expenseID
-router.delete("/expenses/:ExpenseID", async (req, res) => {
+router.delete("/:ExpenseID", async (req, res) => {
     try {
       const expenseId = req.params.ExpenseID;
   
