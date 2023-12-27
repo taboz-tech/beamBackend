@@ -1,10 +1,21 @@
 const jwt = require("jsonwebtoken");
 const User = require("./models/user_model");
 
+// Define an array of routes to skip authentication
+const excludedRoutes = [
+  { url: "/inventory/login", method: "POST" },
+  { url: "/inventory/refresh-token", method: "POST" },
+];
+
+const shouldSkipAuthentication = (req) => {
+  return excludedRoutes.some(
+    (route) => req.originalUrl === route.url && req.method === route.method
+  );
+};
+
 const authenticateToken = async (req, res, next) => {
-  
-  // Skip authentication for the login route
-  if (req.originalUrl === "/inventory/login" && req.method === "POST") {
+  // Skip authentication for specified routes
+  if (shouldSkipAuthentication(req)) {
     return next();
   }
 
@@ -22,7 +33,6 @@ const authenticateToken = async (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error(error);
     res.status(403).json({ message: "Invalid token" });
   }
 };
