@@ -38,8 +38,9 @@ const assets_trans_router = require("./routes/assets_trans_router");
 const assets_category_router = require("./routes/assets_category_router");
 const expense_category_router = require("./routes/expense_category_router");
 const expense_router = require("./routes/expenses_router");
-const user_router = require("./routes/user_router");
+const users_router = require("./routes/user_router");
 const auth_router = require("./routes/authentication_router");
+const user_router = require("./routes/user_personal_route")
 
 //---- ROUTER APP USE IMPLEMENTATION ------
 
@@ -56,8 +57,9 @@ app.use(`${prefix}/assetTransactions`, assets_trans_router);
 app.use(`${prefix}/assetCategories`, assets_category_router);
 app.use(`${prefix}/expenseCategories`, expense_category_router);
 app.use(`${prefix}/expenses`, expense_router);
-app.use(`${prefix}/users`, isAdmin, user_router);
+app.use(`${prefix}/users`, isAdmin, users_router);
 app.use(`${prefix}/`, auth_router);
+app.use(`${prefix}/user`,user_router)
 
 app.listen(3061, () => {
   console.log("Server is running at port 3061");
