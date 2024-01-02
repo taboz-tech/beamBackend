@@ -1,28 +1,56 @@
-const mongoose = require("mongoose");
-const Schema = mongoose.Schema;
-const TranscactionsSchema = new Schema({
+const { Schema, model } = require("mongoose");
 
-  //define our schema
-  data: String,
-  products: Array,
-  price: String,
-  subtotal: String,
-  total: String,
-  currency: String,
-  customerEmail: String,
-  customerName: String,
-  customerPhone: String,
-  amountTendered: String,
-  availableQuantity: String,
-  paymentMode: String,
-  change: String,
-  cumulativeAmount: String,
-  casenumber:String,
-  transactionid:String,
+const TransactionsSchema = new Schema(
+  {
+    
+    items: {
+      type: [
+        {
+          code: String,
+          name: String,
+          unitPrice: Number,
+          quantity: Number,
+          totalPrice: Number,
+        },
+      ],
+      required: true,
+    },
+    customerDetails: {
+      type: {
+        email: String,
+        name: String,
+        phone: String,
+      },
+      required: true,
+    },
+    amountTendered: {
+      type: Number,
+      required: true,
+    },
+    paymentMode: {
+      type: String,
+      required: true,
+    },
+    change: {
+      type: Number,
+      required: true,
+    },
+    discountAmount: {
+      type: Number,
+      required: true,
+    },
+    staffName: {
+      type: String,
+      required: true,
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: ["pending", "completed", "cancelled"],
+    },
+  },
+  { timestamps: true }
+);
 
-
-
-},
-  { timestamps: true });
 // Export model
-module.exports = mongoose.model("transactions", TranscactionsSchema);
+module.exports = model("transactions", TransactionsSchema);
