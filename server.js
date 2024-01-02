@@ -30,7 +30,7 @@ db.once("open", function () {
 
 const transactions_router = require("./routes/transactions_router");
 const items_router = require("./routes/items_router");
-const dashboard_router = require("./routes/dashboard_router");
+const analytics_router = require("./routes/analytics_router");
 const email_router = require("./routes/email_router");
 const assets_router = require("./routes/assets_router");
 const assets_maintanance_router = require("./routes/assets_maintanance_router");
@@ -49,7 +49,7 @@ app.use(`${prefix}/*`, authenticateToken);
 
 app.use(`${prefix}/transactions`, transactions_router);
 app.use(`${prefix}/items`, items_router);
-app.use(`${prefix}/dashboard`, dashboard_router);
+app.use(`${prefix}/analytics`, analytics_router);
 app.use(`${prefix}/email`, email_router);
 app.use(`${prefix}/assets`, assets_router);
 app.use(`${prefix}/assetMaintenance`, assets_maintanance_router);
