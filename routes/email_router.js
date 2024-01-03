@@ -1,46 +1,43 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const axios = require('axios');
-const nodemailer = require('nodemailer');
-
+const axios = require("axios");
+const nodemailer = require("nodemailer");
 
 // POST route for sending the email
-router.post('/send', async (req, res) => {
+router.post("/send", async (req, res) => {
   try {
-    const stats = await fetchDashboardStats();
-    await sendEmail(stats);
+    const { template_params } = req.body;
 
-    res.status(200).json({ message: 'Stats sent via email' });
+    if (!template_params || !template_params.message_content) {
+      return res.status(400).json({ message: "Invalid request data" });
+    }
+
+    await sendEmail(template_params.message_content);
+
+    res.status(200).json({ message: "Email sent successfully" });
+    console.log('send')
   } catch (error) {
-    console.error('Error:', error);
-    res.status(500).json({ message: 'An error occurred while sending the email.' });
+    console.error("Error:", error);
+    res
+      .status(500)
+      .json({ message: "An error occurred while sending the email." });
   }
 });
 
-async function fetchDashboardStats() {
-  try {
-    const response = await axios.get('http://localhost:9000/mongo/dashboard/stats'); // Make a GET request to the dashboard route
-    return response.data;
-  } catch (error) {
-    console.error('Error:', error);
-    throw new Error('Failed to fetch dashboard stats');
-  }
-}
-
-async function sendEmail(stats) {
+async function sendEmail(content) {
   const transporter = nodemailer.createTransport({
-    service: 'Gmail',
+    service: "Gmail",
     auth: {
-      user: process.env.EMAIL_USERNAME, // Use environment variables
-      pass: process.env.EMAIL_PASSWORD, // Use environment variables
+      user: process.env.EMAIL_USERNAME,
+      pass: process.env.EMAIL_PASSWORD,
     },
   });
 
   const emailContent = {
     from: process.env.EMAIL_USERNAME,
-    to: 'panashebudzinike@gmail.com',
-    subject: 'Dashboard Stats',
-    text: JSON.stringify(stats),
+    to: "mafurataboz@gmail.com",
+    subject: "Dashboard Stats",
+    text: content,
   };
 
   await transporter.sendMail(emailContent);
