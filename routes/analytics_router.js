@@ -2,7 +2,8 @@ const express = require("express");
 const router = express.Router();
 const Transaction = require("../models/transactions_model");
 const Item = require("../models/items_model");
-const moment = require('moment');
+const moment = require("moment");
+
 
 // GET dashboard stats
 router.get("/dashboard", async (req, res) => {
@@ -78,7 +79,7 @@ router.get("/dashboard", async (req, res) => {
 // GET payment mode statistics
 router.get("/paymentMode", async (req, res) => {
   try {
-    const range = req.query.range || 'today'; // Default to 'today' if no range is provided
+    const range = req.query.range || "today"; // Default to 'today' if no range is provided
     const paymentModeStats = await getPaymentModeStats(range);
 
     res.json(paymentModeStats);
@@ -88,41 +89,206 @@ router.get("/paymentMode", async (req, res) => {
   }
 });
 
-// GET monthly revenue statistics
-router.get("/monthlyRevenue", async (req, res) => {
+router.get("/revenueStats/:interval", async (req, res) => {
   try {
-    const monthlyRevenueStats = await getMonthlyRevenueStats();
+    const today = new Date();
+    let startDate, endDate;
 
-    res.json(monthlyRevenueStats);
+    switch (req.params.interval) {
+      case "week":
+        startDate = new Date(today);
+        startDate.setDate(today.getDate() - today.getDay());
+        endDate = today;
+        break;
+      case "month":
+        startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        break;
+      case "year":
+        startDate = new Date(today.getFullYear(), 0, 1);
+        endDate = new Date(today.getFullYear() + 1, 0, 0);
+        break;
+      default:
+        return res.status(400).json({ error: "Invalid interval parameter" });
+    }
+
+    const revenueStats = await getRevenueStats(
+      startDate,
+      endDate,
+      req.params.interval
+    );
+
+    res.json(revenueStats);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
 
+async function getRevenueStats(startDate, endDate, interval) {
+  try {
+    if (interval === "week") {
+      return await getWeeklyRevenueStats(startDate, endDate);
+    } else if (interval === "month") {
+      return await getMonthlyRevenueStats(startDate, endDate);
+    } else if (interval === "year") {
+      return await getYearlyRevenueStats(startDate, endDate);
+    } else {
+      throw new Error("Invalid interval parameter");
+    }
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching revenue stats");
+  }
+}
+
+async function getYearlyRevenueStats(startDate, endDate) {
+  try {
+    const monthsInYear = [];
+
+    let currentDate = new Date(startDate);
+    let monthNumber = 1;
+
+    while (currentDate <= endDate) {
+      const endOfMonth = new Date(
+        currentDate.getFullYear(),
+        currentDate.getMonth() + 1,
+        0
+      );
+
+      const monthlyRevenueStats = await getMonthlyRevenueStats(
+        currentDate,
+        endOfMonth
+      );
+
+      const totalRevenue = monthlyRevenueStats.reduce(
+        (total, month) => total + month.totalRevenue,
+        0
+      );
+
+      if (totalRevenue > 0) {
+        monthsInYear.push({
+          monthNumber,
+          totalRevenue,
+        });
+      }
+
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      monthNumber++;
+    }
+
+    return monthsInYear;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching yearly revenue stats");
+  }
+}
+
+async function getMonthlyRevenueStats(startDate, endDate) {
+  try {
+    const weeksInMonth = [];
+
+    let currentDate = startDate;
+    let weekNumber = 1;
+
+    while (currentDate <= endDate) {
+      const endOfWeek = new Date(currentDate);
+      endOfWeek.setDate(currentDate.getDate() + 6);
+
+      const weeklyRevenueStats = await getWeeklyRevenueStats(
+        currentDate,
+        endOfWeek
+      );
+
+      const totalRevenue = weeklyRevenueStats.reduce(
+        (total, week) => total + week.totalRevenue,
+        0
+      );
+
+      if (totalRevenue > 0) {
+        weeksInMonth.push({
+          weekNumber,
+          totalRevenue,
+        });
+      }
+
+      currentDate.setDate(currentDate.getDate() + 7);
+      weekNumber++;
+    }
+
+    return weeksInMonth;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching monthly revenue stats");
+  }
+}
+
+async function getWeeklyRevenueStats(startDate, endDate) {
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  try {
+    const weeklyRevenueStats = await Transaction.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startDate, $lt: endDate },
+        },
+      },
+      {
+        $group: {
+          _id: { $dayOfWeek: "$createdAt" },
+          totalRevenue: {
+            $sum: {
+              $subtract: [{ $sum: "$items.totalPrice" }, "$discountAmount"],
+            },
+          },
+        },
+      },
+      {
+        $sort: {
+          _id: 1,
+        },
+      },
+    ]);
+
+    const nonZeroRevenueStats = weeklyRevenueStats.filter(
+      (stat) => stat.totalRevenue > 0
+    );
+
+    const formattedStats = nonZeroRevenueStats.map((stat) => ({
+      day: daysOfWeek[stat._id - 1],
+      totalRevenue: stat.totalRevenue,
+    }));
+
+    return formattedStats;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching weekly revenue stats");
+  }
+}
+
 async function getPaymentModeStats(range) {
   let startDate, endDate;
 
   switch (range) {
-    case 'today':
-      startDate = moment().startOf('day');
-      endDate = moment().endOf('day');
+    case "today":
+      startDate = moment().startOf("day");
+      endDate = moment().endOf("day");
       break;
-    case 'currentWeek':
-      startDate = moment().startOf('week');
-      endDate = moment().endOf('week');
+    case "currentWeek":
+      startDate = moment().startOf("week");
+      endDate = moment().endOf("week");
       break;
-    case 'currentMonth':
-      startDate = moment().startOf('month');
-      endDate = moment().endOf('month');
+    case "currentMonth":
+      startDate = moment().startOf("month");
+      endDate = moment().endOf("month");
       break;
-    case 'currentYear':
-      startDate = moment().startOf('year');
-      endDate = moment().endOf('year');
+    case "currentYear":
+      startDate = moment().startOf("year");
+      endDate = moment().endOf("year");
       break;
     default:
-      startDate = moment().startOf('day');
-      endDate = moment().endOf('day');
+      startDate = moment().startOf("day");
+      endDate = moment().endOf("day");
   }
 
   try {
@@ -152,21 +318,6 @@ async function getPaymentModeStats(range) {
     console.error(error);
     throw new Error("Error fetching payment mode stats");
   }
-}
-
-async function getMonthlyRevenueStats() {
-  return await Transaction.aggregate([
-    {
-      $group: {
-        _id: { $month: "$createdAt" },
-        totalRevenue: {
-          $sum: {
-            $subtract: [{ $sum: "$items.totalPrice" }, "$discountAmount"],
-          },
-        },
-      },
-    },
-  ]);
 }
 
 async function getSalesStats(startDate, endDate) {
