@@ -4,7 +4,6 @@ const Transaction = require("../models/transactions_model");
 const Item = require("../models/items_model");
 const moment = require("moment");
 
-
 // GET dashboard stats
 router.get("/dashboard", async (req, res) => {
   try {
@@ -124,6 +123,110 @@ router.get("/revenueStats/:interval", async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
+// GET top 10 high or least in-demand products within the last 30 days
+router.get("/Products/:type", async (req, res) => {
+  try {
+    const startDate = moment().subtract(30, "days").startOf("day");
+    const endDate = moment().endOf("day");
+
+    const isLeastInDemand = req.params.type.toLowerCase() === "least";
+
+    const topProducts = await getTopProducts(
+      startDate,
+      endDate,
+      isLeastInDemand
+    );
+
+    res.json(topProducts);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+// GET top 10 high or least earning products
+router.get("/earningProducts/:type", async (req, res) => {
+  try {
+    const isLeastEarning = req.params.type.toLowerCase() === "least";
+
+    const topEarningProducts = await getTopEarningProducts(isLeastEarning);
+
+    res.json(topEarningProducts);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+async function getTopEarningProducts(isLeastEarning) {
+  try {
+    const sortOrder = isLeastEarning ? 1 : -1;
+
+    const topEarningProducts = await Transaction.aggregate([
+      {
+        $unwind: "$items",
+      },
+      {
+        $group: {
+          _id: "$items.code",
+          productName: { $first: "$items.name" },
+          totalEarnings: { $sum: "$items.totalPrice" },
+        },
+      },
+      {
+        $sort: {
+          totalEarnings: sortOrder,
+        },
+      },
+      {
+        $limit: 10,
+      },
+    ]);
+
+    return topEarningProducts;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching top earning products");
+  }
+}
+
+async function getTopProducts(startDate, endDate, isLeastInDemand) {
+  try {
+    const sortOrder = isLeastInDemand ? 1 : -1;
+
+    const topProducts = await Transaction.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startDate.toDate(), $lt: endDate.toDate() },
+        },
+      },
+      {
+        $unwind: "$items",
+      },
+      {
+        $group: {
+          _id: "$items.code",
+          productName: { $first: "$items.name" },
+          totalQuantitySold: { $sum: "$items.quantity" },
+        },
+      },
+      {
+        $sort: {
+          totalQuantitySold: sortOrder,
+        },
+      },
+      {
+        $limit: 10,
+      },
+    ]);
+
+    return topProducts;
+  } catch (error) {
+    console.error(error);
+    throw new Error("Error fetching top products");
+  }
+}
 
 async function getRevenueStats(startDate, endDate, interval) {
   try {
