@@ -16,6 +16,13 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
+    // Check if the user is active
+    if (user.status !== "active") {
+      return res.status(401).json({
+        message: "Inactive user. Contact administrator for assistance.",
+      });
+    }
+
     // Compare the provided password with the hashed password in the database
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
