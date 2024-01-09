@@ -7,7 +7,9 @@ const moment = require("moment");
 router.get("/dashboard", async (req, res) => {
   try {
     const totalItemsInStock = (await Item.countDocuments()).toFixed(2);
-    const lowStockItems = (await Item.countDocuments({ quantity: { $lt: 20 } })).toFixed(2);
+    const lowStockItems = (
+      await Item.countDocuments({ quantity: { $lt: 20 } })
+    ).toFixed(2);
 
     const todayDate = new Date();
     todayDate.setHours(0, 0, 0, 0);
@@ -31,7 +33,10 @@ router.get("/dashboard", async (req, res) => {
     prevWeekStartDate.setDate(prevWeekStartDate.getDate() - 7);
     const prevWeekEndDate = new Date(oneWeekAgo);
 
-    const prevWeekSales = await getSalesStats(prevWeekStartDate, prevWeekEndDate);
+    const prevWeekSales = await getSalesStats(
+      prevWeekStartDate,
+      prevWeekEndDate
+    );
 
     const oneMonthAgo = new Date(todayDate);
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
@@ -39,7 +44,10 @@ router.get("/dashboard", async (req, res) => {
 
     const monthBeforePrevMonth = new Date(oneMonthAgo);
     monthBeforePrevMonth.setMonth(monthBeforePrevMonth.getMonth() - 1);
-    const monthBeforePrevMonthSales = await getSalesStats(monthBeforePrevMonth, oneMonthAgo);
+    const monthBeforePrevMonthSales = await getSalesStats(
+      monthBeforePrevMonth,
+      oneMonthAgo
+    );
 
     const dashboardStats = {
       totalItemsInStock,
@@ -80,8 +88,13 @@ router.get("/dashboard", async (req, res) => {
 // GET payment mode statistics
 router.get("/paymentMode", async (req, res) => {
   try {
-    const range = req.query.range || "today"; // Default to 'today' if no range is provided
+    const range = req.query.range || "today";
     const paymentModeStats = await getPaymentModeStats(range);
+
+    // Rounding the totalRevenue values to 2 decimal places
+    paymentModeStats.forEach((mode) => {
+      mode.totalRevenue = mode.totalRevenue.toFixed(2);
+    });
 
     res.json(paymentModeStats);
   } catch (error) {
@@ -119,6 +132,11 @@ router.get("/revenueStats/:interval", async (req, res) => {
       req.params.interval
     );
 
+    // Rounding the revenue values to 2 decimal places
+    revenueStats.forEach((stat) => {
+      stat.revenue = stat.revenue.toFixed(2);
+    });
+
     res.json(revenueStats);
   } catch (error) {
     console.error(error);
@@ -140,6 +158,11 @@ router.get("/Products/:type", async (req, res) => {
       isLeastInDemand
     );
 
+    // Rounding the totalQuantitySold values to 2 decimal places
+    topProducts.forEach((product) => {
+      product.totalQuantitySold = product.totalQuantitySold.toFixed(2);
+    });
+
     res.json(topProducts);
   } catch (error) {
     console.error(error);
@@ -153,6 +176,11 @@ router.get("/earningProducts/:type", async (req, res) => {
     const isLeastEarning = req.params.type.toLowerCase() === "least";
 
     const topEarningProducts = await getTopEarningProducts(isLeastEarning);
+
+    // Rounding the totalEarnings values to 2 decimal places
+    topEarningProducts.forEach((product) => {
+      product.totalEarnings = product.totalEarnings.toFixed(2);
+    });
 
     res.json(topEarningProducts);
   } catch (error) {
