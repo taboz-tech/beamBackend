@@ -40,28 +40,6 @@ router.put("/:assetID", async (req, res) => {
   }
 });
 
-// GET a specific asset by AssetID
-router.get("/:AssetID", async (req, res) => {
-  try {
-    const assetId = req.params.AssetID;
-
-    // Check if the provided asset ID is a valid ObjectId
-    if (!ObjectId.isValid(assetId)) {
-      return res.status(400).json({ error: "Invalid Asset ID" });
-    }
-
-    const asset = await AssetsModel.findOne({ _id: new ObjectId(assetId) });
-
-    if (!asset) {
-      return res.status(404).json({ error: "Asset not found" });
-    }
-
-    res.json(asset);
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-
 // POST a new asset
 router.post("/", async (req, res) => {
   try {
@@ -69,9 +47,16 @@ router.post("/", async (req, res) => {
     const savedAsset = await newAsset.save();
     res.status(201).json(savedAsset);
   } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
+    if (error.code === 11000 && error.keyPattern && error.keyPattern.serialNumber) {
+      // Duplicate serial number error
+      res.status(400).json({ error: "Serial number must be unique" });
+    } else {
+      // Other errors
+      res.status(500).json({ error: "Internal Server Error" });
+    }
   }
 });
+
 
 
 
@@ -86,16 +71,16 @@ router.delete("/:AssetID", async (req, res) => {
       return res.status(400).json({ error: "Invalid Asset ID" });
     }
 
-    const deletedAsset = await AssetsModel.findOneAndRemove({
-      _id: new ObjectId(assetId),
-    });
+    const filter = { _id: new ObjectId(assetId) };
+    const deletedAsset = await AssetsModel.findOneAndDelete(filter);
 
     if (!deletedAsset) {
       return res.status(404).json({ error: "Asset not found" });
     }
 
-    res.json({ message: "Asset deleted" });
+    res.json({ message: "Asset deleted", deletedAsset });
   } catch (error) {
+    console.error("Error deleting asset:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
