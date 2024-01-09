@@ -6,10 +6,9 @@ const moment = require("moment");
 
 router.get("/dashboard", async (req, res) => {
   try {
-    const totalItemsInStock = (await Item.countDocuments()).toFixed(2);
-    const lowStockItems = (
-      await Item.countDocuments({ quantity: { $lt: 20 } })
-    ).toFixed(2);
+    const totalItemsInStock = (await Item.countDocuments()) || 0;
+    const lowStockItems =
+      (await Item.countDocuments({ quantity: { $lt: 20 } })) || 0;
 
     const todayDate = new Date();
     todayDate.setHours(0, 0, 0, 0);
@@ -53,28 +52,52 @@ router.get("/dashboard", async (req, res) => {
       totalItemsInStock,
       lowStockItems,
       todaySales: {
-        itemsSold: todaySales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: todaySales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: todaySales[0]?.itemsSold
+          ? todaySales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: todaySales[0]?.moneySold
+          ? todaySales[0].moneySold.toFixed(2)
+          : 0,
       },
       yesterdaySales: {
-        itemsSold: yesterdaySales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: yesterdaySales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: yesterdaySales[0]?.itemsSold
+          ? yesterdaySales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: yesterdaySales[0]?.moneySold
+          ? yesterdaySales[0].moneySold.toFixed(2)
+          : 0,
       },
       weeklySales: {
-        itemsSold: weeklySales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: weeklySales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: weeklySales[0]?.itemsSold
+          ? weeklySales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: weeklySales[0]?.moneySold
+          ? weeklySales[0].moneySold.toFixed(2)
+          : 0,
       },
       prevWeekSales: {
-        itemsSold: prevWeekSales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: prevWeekSales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: prevWeekSales[0]?.itemsSold
+          ? prevWeekSales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: prevWeekSales[0]?.moneySold
+          ? prevWeekSales[0].moneySold.toFixed(2)
+          : 0,
       },
       monthlySales: {
-        itemsSold: monthlySales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: monthlySales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: monthlySales[0]?.itemsSold
+          ? monthlySales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: monthlySales[0]?.moneySold
+          ? monthlySales[0].moneySold.toFixed(2)
+          : 0,
       },
       monthBeforePrevMonthSales: {
-        itemsSold: monthBeforePrevMonthSales[0]?.itemsSold.toFixed(2) || 0,
-        moneySold: monthBeforePrevMonthSales[0]?.moneySold.toFixed(2) || 0,
+        itemsSold: monthBeforePrevMonthSales[0]?.itemsSold
+          ? monthBeforePrevMonthSales[0].itemsSold.toFixed(2)
+          : 0,
+        moneySold: monthBeforePrevMonthSales[0]?.moneySold
+          ? monthBeforePrevMonthSales[0].moneySold.toFixed(2)
+          : 0,
       },
     };
 
@@ -91,10 +114,6 @@ router.get("/paymentMode", async (req, res) => {
     const range = req.query.range || "today";
     const paymentModeStats = await getPaymentModeStats(range);
 
-    // Rounding the totalRevenue values to 2 decimal places
-    paymentModeStats.forEach((mode) => {
-      mode.totalRevenue = mode.totalRevenue.toFixed(2);
-    });
 
     res.json(paymentModeStats);
   } catch (error) {
@@ -134,7 +153,11 @@ router.get("/revenueStats/:interval", async (req, res) => {
 
     // Rounding the revenue values to 2 decimal places
     revenueStats.forEach((stat) => {
-      stat.revenue = stat.revenue.toFixed(2);
+      if (stat.revenue !== undefined) {
+        stat.revenue = stat.revenue.toFixed(2);
+      } else {
+        stat.revenue = 0; // Set a default value if 'revenue' is undefined
+      }
     });
 
     res.json(revenueStats);
