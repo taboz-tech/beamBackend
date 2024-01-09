@@ -14,33 +14,18 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET a specific maintenance record by MaintenanceID
-router.get("/:MaintenanceID", async (req, res) => {
-  try {
-    const maintenanceID = req.params.MaintenanceID;
-
-    // Check if the provided maintenance ID is a valid ObjectId
-    if (!ObjectId.isValid(maintenanceID)) {
-      return res.status(400).json({ error: "Invalid Maintenance ID" });
-    }
-
-    const maintenanceRecord = await MaintenanceModel.findOne({ _id: new ObjectId(maintenanceID) });
-
-    if (!maintenanceRecord) {
-      return res.status(404).json({ error: "Maintenance record not found" });
-    }
-
-    res.json(maintenanceRecord);
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
 
 
 // POST a new maintenance record
 router.post("/", async (req, res) => {
   try {
-    const newMaintenanceRecord = new MaintenanceModel(req.body);
+    // Add staff name to the request body
+    const staffName = `${req.user.firstname} ${req.user.lastname}`;
+    const newMaintenanceRecord = new MaintenanceModel({
+      ...req.body,
+      staffName: staffName
+    });
+
     const savedMaintenanceRecord = await newMaintenanceRecord.save();
     res.status(201).json(savedMaintenanceRecord);
   } catch (error) {
@@ -84,7 +69,7 @@ router.delete("/:MaintenanceID", async (req, res) => {
       return res.status(400).json({ error: "Invalid Maintenance ID" });
     }
 
-    const deletedMaintenanceRecord = await MaintenanceModel.findOneAndRemove({
+    const deletedMaintenanceRecord = await MaintenanceModel.findOneAndDelete({
       _id: new ObjectId(maintenanceID),
     });
 
