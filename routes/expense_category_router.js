@@ -14,28 +14,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET a specific expense category by CategoryID
-router.get("/:CategoryID", async (req, res) => {
-  try {
-    const categoryID = req.params.CategoryID;
-
-    // Check if the provided category ID is a valid ObjectId
-    if (!ObjectId.isValid(categoryID)) {
-      return res.status(400).json({ error: "Invalid Category ID" });
-    }
-
-    const category = await CategoryModel.findOne({ _id: new ObjectId(categoryID) });
-
-    if (!category) {
-      return res.status(404).json({ error: "Category not found" });
-    }
-
-    res.json(category);
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-
 // POST a new expense category
 router.post("/", async (req, res) => {
   try {
@@ -46,7 +24,6 @@ router.post("/", async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
-
 
 // PUT (update) an existing expense category by CategoryID
 router.put("/:CategoryID", async (req, res) => {
@@ -74,7 +51,6 @@ router.put("/:CategoryID", async (req, res) => {
   }
 });
 
-
 // DELETE an expense category by CategoryID
 router.delete("/:CategoryID", async (req, res) => {
   try {
@@ -85,17 +61,21 @@ router.delete("/:CategoryID", async (req, res) => {
       return res.status(400).json({ error: "Invalid Category ID" });
     }
 
-    const deletedCategory = await CategoryModel.findOneAndRemove({
+    // Use findOneAndDelete to find and delete the category by its ID
+    const deletedCategory = await CategoryModel.findOneAndDelete({
       _id: new ObjectId(categoryID),
     });
 
+    // Check if a category was found and deleted
     if (!deletedCategory) {
       return res.status(404).json({ error: "Category not found" });
     }
 
     res.json({ message: "Category deleted" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
+
 module.exports = router;
