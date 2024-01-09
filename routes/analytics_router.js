@@ -4,13 +4,11 @@ const Transaction = require("../models/transactions_model");
 const Item = require("../models/items_model");
 const moment = require("moment");
 
-// GET dashboard stats
 router.get("/dashboard", async (req, res) => {
   try {
-    const totalItemsInStock = await Item.countDocuments();
-    const lowStockItems = await Item.countDocuments({ quantity: { $lt: 20 } });
+    const totalItemsInStock = (await Item.countDocuments()).toFixed(2);
+    const lowStockItems = (await Item.countDocuments({ quantity: { $lt: 20 } })).toFixed(2);
 
-    // Today's sales
     const todayDate = new Date();
     todayDate.setHours(0, 0, 0, 0);
     const tomorrowDate = new Date(todayDate);
@@ -18,7 +16,6 @@ router.get("/dashboard", async (req, res) => {
 
     const todaySales = await getSalesStats(todayDate, tomorrowDate);
 
-    // Yesterday's sales
     const yesterdayDate = new Date(todayDate);
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
     const yesterdayEndDate = new Date(yesterdayDate);
@@ -26,45 +23,50 @@ router.get("/dashboard", async (req, res) => {
 
     const yesterdaySales = await getSalesStats(yesterdayDate, yesterdayEndDate);
 
-    // Weekly sales
     const oneWeekAgo = new Date(todayDate);
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
     const weeklySales = await getSalesStats(oneWeekAgo, tomorrowDate);
 
-    // Previous week sales
     const prevWeekStartDate = new Date(oneWeekAgo);
     prevWeekStartDate.setDate(prevWeekStartDate.getDate() - 7);
     const prevWeekEndDate = new Date(oneWeekAgo);
 
-    const prevWeekSales = await getSalesStats(
-      prevWeekStartDate,
-      prevWeekEndDate
-    );
+    const prevWeekSales = await getSalesStats(prevWeekStartDate, prevWeekEndDate);
 
-    // Monthly sales
     const oneMonthAgo = new Date(todayDate);
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     const monthlySales = await getSalesStats(oneMonthAgo, tomorrowDate);
 
-    // Month before previous month sales
     const monthBeforePrevMonth = new Date(oneMonthAgo);
     monthBeforePrevMonth.setMonth(monthBeforePrevMonth.getMonth() - 1);
-    const monthBeforePrevMonthSales = await getSalesStats(
-      monthBeforePrevMonth,
-      oneMonthAgo
-    );
+    const monthBeforePrevMonthSales = await getSalesStats(monthBeforePrevMonth, oneMonthAgo);
 
     const dashboardStats = {
       totalItemsInStock,
       lowStockItems,
-      todaySales: todaySales[0] || { itemsSold: 0, moneySold: 0 },
-      yesterdaySales: yesterdaySales[0] || { itemsSold: 0, moneySold: 0 },
-      weeklySales: weeklySales[0] || { itemsSold: 0, moneySold: 0 },
-      prevWeekSales: prevWeekSales[0] || { itemsSold: 0, moneySold: 0 },
-      monthlySales: monthlySales[0] || { itemsSold: 0, moneySold: 0 },
-      monthBeforePrevMonthSales: monthBeforePrevMonthSales[0] || {
-        itemsSold: 0,
-        moneySold: 0,
+      todaySales: {
+        itemsSold: todaySales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: todaySales[0]?.moneySold.toFixed(2) || 0,
+      },
+      yesterdaySales: {
+        itemsSold: yesterdaySales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: yesterdaySales[0]?.moneySold.toFixed(2) || 0,
+      },
+      weeklySales: {
+        itemsSold: weeklySales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: weeklySales[0]?.moneySold.toFixed(2) || 0,
+      },
+      prevWeekSales: {
+        itemsSold: prevWeekSales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: prevWeekSales[0]?.moneySold.toFixed(2) || 0,
+      },
+      monthlySales: {
+        itemsSold: monthlySales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: monthlySales[0]?.moneySold.toFixed(2) || 0,
+      },
+      monthBeforePrevMonthSales: {
+        itemsSold: monthBeforePrevMonthSales[0]?.itemsSold.toFixed(2) || 0,
+        moneySold: monthBeforePrevMonthSales[0]?.moneySold.toFixed(2) || 0,
       },
     };
 
