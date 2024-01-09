@@ -14,28 +14,6 @@ router.get("/", async (req, res) => {
     }
   });
 
-// GET a specific expense by ExpenseID
-router.get("/:expenseID", async (req, res) => {
-    try {
-      const expenseId = req.params.expenseID;
-  
-      // Check if the provided expense ID is a valid ObjectId
-      if (!ObjectId.isValid(expenseId)) {
-        return res.status(400).json({ error: "Invalid Expense ID" });
-      }
-  
-      const expense = await ExpenseModel.findOne({ _id: new ObjectId(expenseId) });
-  
-      if (!expense) {
-        return res.status(404).json({ error: "Expense not found" });
-      }
-  
-      res.json(expense);
-    } catch (error) {
-      res.status(500).json({ error: "Internal Server Error" });
-    }
-  });
-
 // POST a new expense
 router.post("/", async (req, res) => {
     try {
@@ -83,7 +61,7 @@ router.delete("/:ExpenseID", async (req, res) => {
         return res.status(400).json({ error: "Invalid Expense ID" });
       }
   
-      const deletedExpense = await ExpenseModel.findOneAndRemove({
+      const deletedExpense = await ExpenseModel.findOneAndDelete({
         _id: new ObjectId(expenseId),
       });
   
