@@ -14,27 +14,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET a specific asset category by CategoryID
-router.get("/:CategoryID", async (req, res) => {
-  try {
-    const categoryID = req.params.CategoryID;
-
-    // Check if the provided category ID is a valid ObjectId
-    if (!ObjectId.isValid(categoryID)) {
-      return res.status(400).json({ error: "Invalid Category ID" });
-    }
-
-    const category = await CategoryModel.findOne({ _id: new ObjectId(categoryID) });
-
-    if (!category) {
-      return res.status(404).json({ error: "Category not found" });
-    }
-
-    res.json(category);
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
 
 // POST a new asset category
 router.post("/", async (req, res) => {
@@ -46,7 +25,6 @@ router.post("/", async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
-
 
 // PUT (update) an existing asset category by CategoryID
 router.put("/:CategoryID", async (req, res) => {
@@ -74,7 +52,6 @@ router.put("/:CategoryID", async (req, res) => {
   }
 });
 
-
 // DELETE an asset category by CategoryID
 router.delete("/:CategoryID", async (req, res) => {
   try {
@@ -85,7 +62,7 @@ router.delete("/:CategoryID", async (req, res) => {
       return res.status(400).json({ error: "Invalid Category ID" });
     }
 
-    const deletedCategory = await CategoryModel.findOneAndRemove({
+    const deletedCategory = await CategoryModel.findOneAndDelete({
       _id: new ObjectId(categoryID),
     });
 
@@ -95,6 +72,7 @@ router.delete("/:CategoryID", async (req, res) => {
 
     res.json({ message: "Category deleted" });
   } catch (error) {
+    console.log(error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
