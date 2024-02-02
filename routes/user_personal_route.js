@@ -1,14 +1,14 @@
 const express = require("express");
 const router = express.Router();
 const User = require("../models/user_model");
-const bcrypt = require("bcrypt");
+const ActivityLog = require("../models/activity_model");
 const mongoose = require("mongoose");
 const ObjectId = mongoose.Types.ObjectId;
 
 // Route to update user information
 router.put("/update/:id", async (req, res) => {
   const userId = req.params.id;
-  const updateDetails = req.body; // Assuming you send the updated details in the request body
+  const updateDetails = req.body;
 
   try {
     const user = await User.findById(userId);
@@ -26,10 +26,24 @@ router.put("/update/:id", async (req, res) => {
     Object.assign(user, updateDetails);
     await user.save();
 
+    // Log the activity after successful update
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Personal Information",
+      details: `${user.firstname} ${user.lastname} information updated`,
+      status: "success"
+    });
+
     return res
       .status(200)
       .json({ message: "User information updated successfully" });
   } catch (error) {
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Personal Information",
+      details: `Error updating user ${userId} information: ${error.message}`,
+      status: "failure"
+    });
     return res.status(500).json({ error: "Internal Server Error" });
   }
 });
@@ -61,12 +75,22 @@ router.put("/update-password/:id", async (req, res) => {
     user.password = newPassword; // Assuming the password is in plain text
     await user.save();
 
-    // Log the password update
-    console.log(`Password updated for user ${user._id}`);
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Personal Password Update",
+      details: `Password updated for user ${user.firstname} ${user.lastname}`,
+      status: "success"
+    });
 
     return res.status(200).json({ message: "Password updated successfully" });
   } catch (error) {
-    console.error("Error updating password:", error);
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Password",
+      details: `Error updating password for user ${userId}: ${error.message}`,
+      status: "failure"
+    });
+
     return res.status(500).json({ error: "Internal Server Error" });
   }
 });

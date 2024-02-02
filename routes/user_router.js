@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
 const UserModel = require("../models/user_model");
+const ActivityLog = require("../models/activity_model");
 const ObjectId = mongoose.Types.ObjectId;
 const bcrypt = require("bcrypt");
 
@@ -21,6 +22,7 @@ router.get("/", async (req, res) => {
 router.put("/:userID", async (req, res) => {
   try {
     const userID = req.params.userID;
+    const user = await UserModel.findById(userID);
 
     // Check if the provided user ID is a valid ObjectId
     if (!ObjectId.isValid(userID)) {
@@ -44,8 +46,23 @@ router.put("/:userID", async (req, res) => {
       return res.status(404).json({ error: "User record not found" });
     }
 
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update User Record",
+      details: `User record updated: ${user.firstname} ${user.lastname}`,
+      status: "success"
+    });
+
     res.json(updatedUserRecord);
   } catch (error) {
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update User Record",
+      details: `Error updating user record ${userID}: ${error.message}`,
+      status: "failure"
+    });
+
     res
       .status(500)
       .json({ error: "Internal Server Error", details: error.message });
@@ -79,7 +96,7 @@ router.get("/:userID", async (req, res) => {
 // POST a new user with hashed password
 router.post("/", async (req, res) => {
   try {
-    const { firstname, lastname, email, password, mobile, gender,address } = req.body;
+    const { firstname, lastname, email, password, mobile, gender, address } = req.body;
 
     if (!firstname || !lastname || !email || !password || !mobile || !gender || !address) {
       return res.status(400).json({ error: "All fields are required" });
@@ -89,7 +106,7 @@ router.post("/", async (req, res) => {
       firstname,
       lastname,
       email,
-      password, 
+      password,
       mobile,
       gender,
       address,
@@ -98,6 +115,14 @@ router.post("/", async (req, res) => {
     // Ensure email uniqueness
     try {
       const savedUser = await newUser.save();
+
+      await ActivityLog.create({
+        user: req.user._id,
+        action: "Create New User",
+        details: `New user created: ${newUser.firstname} ${newUser.lastname}`,
+        status: "success"
+      });
+
       res.status(201).json(savedUser);
     } catch (error) {
       if (error.code === 11000 && error.keyPattern && error.keyPattern.email) {
@@ -110,6 +135,14 @@ router.post("/", async (req, res) => {
         .json({ error: "Internal Server Error", details: error.message });
     }
   } catch (error) {
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Create New User",
+      details: `Error creating new user: ${error.message}`,
+      status: "failure"
+    });
+
     res
       .status(500)
       .json({ error: "Internal Server Error", details: error.message });
@@ -130,12 +163,28 @@ router.delete("/:userID", async (req, res) => {
       _id: new ObjectId(userID),
     });
 
+    const user = await UserModel.findById(userID);
+
     if (!deletedUser) {
       return res.status(404).json({ error: "User not found" });
     }
 
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Delete User",
+      details: `User deleted: ${user.firstname} ${user.lastname}`,
+      status: "success"
+    });
+
     res.json({ message: "User deleted" });
   } catch (error) {
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Delete User",
+      details: `Error deleting user ${userID}: ${error.message}`,
+      status: "failure"
+    });
+
     console.error(error);
     res.status(500).json({ error: "Internal Server Error" });
   }
@@ -151,6 +200,7 @@ router.put("/:userID/status", async (req, res) => {
       return res.status(400).json({ error: "Invalid User ID" });
     }
 
+    const user = await UserModel.findById(userID);
     const { status } = req.body;
 
     // Check if the request contains the 'status' field
@@ -168,8 +218,22 @@ router.put("/:userID/status", async (req, res) => {
       return res.status(404).json({ error: "User record not found" });
     }
 
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update User Status",
+      details: `User status updated: ${user.firstname} ${user.lastname} (${status})`,
+      status: "success"
+    });
+
     res.json(updatedUserRecord);
   } catch (error) {
+    
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update User Status",
+      details: `Error updating user status ${userID}: ${error.message}`,
+      status: "failure"
+    });
     res
       .status(500)
       .json({ error: "Internal Server Error", details: error.message });
