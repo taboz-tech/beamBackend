@@ -79,9 +79,9 @@ router.get("/:userID", async (req, res) => {
 // POST a new user with hashed password
 router.post("/", async (req, res) => {
   try {
-    const { firstname, lastname, email, password, mobile, gender } = req.body;
+    const { firstname, lastname, email, password, mobile, gender,address } = req.body;
 
-    if (!firstname || !lastname || !email || !password || !mobile || !gender) {
+    if (!firstname || !lastname || !email || !password || !mobile || !gender || !address) {
       return res.status(400).json({ error: "All fields are required" });
     }
 
@@ -89,9 +89,10 @@ router.post("/", async (req, res) => {
       firstname,
       lastname,
       email,
-      password, // It will be hashed in the pre-save hook
+      password, 
       mobile,
       gender,
+      address,
     });
 
     // Ensure email uniqueness
