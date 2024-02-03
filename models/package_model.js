@@ -56,7 +56,7 @@ const packageSchema = new Schema(
       type: String,
       required: true,
     },
-    DeliveryPerson: {
+    deliveryPerson: {
       type: String,
     },
   },
