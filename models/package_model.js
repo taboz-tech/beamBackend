@@ -1,63 +1,67 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-const packageSchema = new Schema({
+const packageSchema = new Schema(
+  {
     senderName: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     senderAddress: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     recipientName: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     recipientAddress: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     deliveryStatus: {
-        type: String,
-        enum: ["Pending", "In Transit", "Delivered"],
-        required: true
+      type: String,
+      enum: ["Pending", "In Transit", "Delivered"],
+      required: true,
     },
     deliveryDate: {
-        type: Date,
-        required: true
+      type: Date,
     },
     senderLocation: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     recipientLocation: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     additionalNotes: String,
     ref: {
-        type: String,
-        required: true
+      type: String,
+      required: true,
     },
     weight: {
-        type: Number,
-        required: true
+      type: Number,
+      required: true,
     },
-    senderNumber: {
-        type: String,
-        required: true
+    senderPhone: {
+      type: String,
+      required: true,
     },
-    recipientNumber: {
-        type: String,
-        required: true
+    recipientPhone: {
+      type: String,
+      required: true,
     },
     packageDescription: {
-        type: String,
-        required: true
-    }
-},
-    {
-        timestamps: true
-    });
-module.exports = mongoose.model('Packages', packageSchema);
+      type: String,
+      required: true,
+    },
+    DeliveryPerson: {
+      type: String,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+module.exports = mongoose.model("Packages", packageSchema);
