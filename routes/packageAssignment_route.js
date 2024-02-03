@@ -1,0 +1,200 @@
+const express = require("express");
+const router = express.Router();
+const PackageAssignment = require("../models/packageAssignment_model");
+const Package = require("../models/package_model");
+const ActivityLog = require("../models/activity_model");
+const mongoose = require("mongoose");
+
+// Route to create a new package assignment and update DeliveryPerson in Package model
+router.post("/", async (req, res) => {
+  const { packageId, assignedTo, additionalDetails } = req.body;
+  const assignedBy = req.user._id;
+
+  try {
+    // Create the package assignment
+    const newAssignment = await PackageAssignment.create({
+      package: packageId,
+      assignedTo,
+      assignedBy,
+      additionalDetails,
+    });
+
+    // Update the DeliveryPerson and deliveryStatus in the Package model
+    await Package.findByIdAndUpdate(
+      packageId,
+      { deliveryPerson: assignedTo, deliveryStatus: "In Transit" },
+      { new: true }
+    );
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Create Package Assignment",
+      details: `Package assignment created for ${packageId} and assigned to ${assignedTo}`,
+      status: "success",
+    });
+    res.status(201).json(newAssignment);
+  } catch (error) {
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Create Package Assignment",
+      details: `Error creating package assignment: ${error.message}`,
+      status: "failure",
+    });
+    res.status(500).json({ error: "Failed to create package assignment" });
+  }
+});
+
+// Route to get all package assignments
+router.get("/", async (req, res) => {
+  try {
+    const assignments = await PackageAssignment.find();
+    res.json(assignments);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch package assignments" });
+  }
+});
+
+// Route to update a package assignment
+router.patch("/:id", async (req, res) => {
+  const assignmentId = req.params.id;
+  const { assignedTo, additionalDetails } = req.body;
+
+  try {
+    // Find the current assignment and populate the 'package' field
+    const currentAssignment = await PackageAssignment.findById(
+      assignmentId
+    ).populate("package");
+
+    // Get the packageId from the populated 'package' field
+    const packageId = currentAssignment.package._id;
+
+    // Update the package assignment
+    const updatedAssignment = await PackageAssignment.findByIdAndUpdate(
+      assignmentId,
+      { assignedTo, additionalDetails },
+      { new: true }
+    );
+
+    // Update the DeliveryPerson in the Package model
+    await Package.findOneAndUpdate(
+      { _id: packageId },
+      { deliveryPerson: assignedTo }
+    );
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Package Assignment",
+      details: `Package assignment updated: ${assignmentId}`,
+      status: "success",
+    });
+
+    res.json(updatedAssignment);
+  } catch (error) {
+    console.log(error);
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Package Assignment",
+      details: `Error updating package assignment: ${error.message}`,
+      status: "failure",
+    });
+    res.status(500).json({ error: "Failed to update package assignment" });
+  }
+});
+
+// Route to delete a package assignment
+router.delete("/:id", async (req, res) => {
+  const assignmentId = req.params.id;
+
+  try {
+    // Find the package assignment to get the packageId
+    const assignmentToDelete = await PackageAssignment.findById(assignmentId);
+    const packageId = assignmentToDelete.package;
+
+    // Delete the package assignment
+    await PackageAssignment.findByIdAndDelete(assignmentId);
+
+    // Remove the DeliveryPerson from the Package model based on packageId
+    await Package.findByIdAndUpdate(packageId, {
+      deliveryPerson: null,
+      deliveryStatus: "Pending",
+    });
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Delete Package Assignment",
+      details: `Package assignment deleted: ${assignmentId}`,
+      status: "success",
+    });
+
+    res.json({ message: "Package assignment deleted successfully" });
+  } catch (error) {
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Delete Package Assignment",
+      details: `Error deleting package assignment: ${error.message}`,
+      status: "failure",
+    });
+    res.status(500).json({ error: "Failed to delete package assignment" });
+  }
+});
+
+// Route to change the status of a package assignment
+router.patch("/:id/status", async (req, res) => {
+  const assignmentId = req.params.id;
+  const { status } = req.body;
+
+  try {
+    // Find the current assignment to get the packageId and previous status
+    const currentAssignment = await PackageAssignment.findById(assignmentId);
+    const packageId = currentAssignment.package;
+    const previousStatus = currentAssignment.status;
+
+    // Update the status of the package assignment
+    const updatedAssignment = await PackageAssignment.findByIdAndUpdate(
+      assignmentId,
+      { status },
+      { new: true }
+    );
+
+    // Update the deliveryStatus in the Package model if status is changed
+    if (status !== previousStatus) {
+      let deliveryStatus = "";
+      switch (status) {
+        case "Pending":
+          deliveryStatus = "Pending";
+          break;
+        case "In Transit":
+          deliveryStatus = "In Transit";
+          break;
+        case "Delivered":
+          deliveryStatus = "Delivered";
+          break;
+        default:
+          break;
+      }
+      await Package.findByIdAndUpdate(packageId, { deliveryStatus });
+    }
+
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Package Assignment Status",
+      details: `Package assignment status updated: ${assignmentId} - ${status}`,
+      status: "success",
+    });
+
+    res.json(updatedAssignment);
+  } catch (error) {
+    await ActivityLog.create({
+      user: req.user._id,
+      action: "Update Package Assignment Status",
+      details: `Error updating package assignment status: ${error.message}`,
+      status: "error",
+    });
+
+    res
+      .status(500)
+      .json({ error: "Failed to update package assignment status" });
+  }
+});
+
+module.exports = router;
