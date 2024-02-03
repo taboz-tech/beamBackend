@@ -181,7 +181,7 @@ router.delete("/:userID", async (req, res) => {
     await ActivityLog.create({
       user: req.user._id,
       action: "Delete User",
-      details: `Error deleting user ${userID}: ${error.message}`,
+      details: `Error deleting user ${req.params.userID}: ${error.message}`,
       status: "failure"
     });
 
