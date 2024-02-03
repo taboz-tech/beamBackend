@@ -26,7 +26,7 @@ db.once("open", function () {
 const users_router = require("./routes/user_router");
 const auth_router = require("./routes/authentication_router");
 const user_router = require("./routes/user_personal_route");
-const package_router = require("./routes/package_route")
+const package_router = require("./routes/package_route");
 
 //---- ROUTER APP USE IMPLEMENTATION ------
 
@@ -35,8 +35,8 @@ app.use(`${prefix}/*`, authenticateToken);
 
 app.use(`${prefix}/users`, isAdmin, users_router);
 app.use(`${prefix}/`, auth_router);
-app.use(`${prefix}/user`,user_router)
-app.use(`${prefix}/packages`,package_router)
+app.use(`${prefix}/user`, user_router);
+app.use(`${prefix}/packages`, package_router);
 
 app.listen(3061, () => {
   console.log("Server is running at port 3061");
