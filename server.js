@@ -40,7 +40,7 @@ app.use(`${prefix}/`, auth_router);
 app.use(`${prefix}/user`, user_router);
 app.use(`${prefix}/packages`, package_router);
 app.use(`${prefix}/logs`, log_router);
-app.use(`${prefix}/packageAssignment`, packageAssignment_router);
+app.use(`${prefix}/assignment`, packageAssignment_router);
 
 app.listen(3061, () => {
   console.log("Server is running at port 3061");
