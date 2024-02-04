@@ -9,7 +9,8 @@ const packageAssignmentSchema = new Schema(
       required: true,
     },
     assignedTo: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: "User",
       required: true,
     },
     assignedBy: {
@@ -17,7 +18,7 @@ const packageAssignmentSchema = new Schema(
       ref: "User",
       required: true,
     },
-    Status: {
+    status: {
       type: String,
       enum: ["Pending", "Completed", "Cancelled"],
       default: "Pending",
