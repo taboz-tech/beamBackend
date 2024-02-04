@@ -60,6 +60,7 @@ router.post("/", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     const assignments = await PackageAssignment.find()
+      .populate("package")
       .populate("assignedTo", "_id firstname lastname")
       .populate("assignedBy", "_id firstname lastname");
     res.json(assignments);
@@ -82,6 +83,12 @@ router.patch("/:id", async (req, res) => {
     // Get the packageId from the populated 'package' field
     const packageId = currentAssignment.package._id;
 
+    // Fetch the user details from the User schema
+    const assignedUser = await User.findById(assignedTo);
+
+    // Construct the full name of the assigned user
+    const deliveryPerson = `${assignedUser.firstname} ${assignedUser.lastname}`;
+
     // Update the package assignment
     const updatedAssignment = await PackageAssignment.findByIdAndUpdate(
       assignmentId,
@@ -90,10 +97,7 @@ router.patch("/:id", async (req, res) => {
     );
 
     // Update the DeliveryPerson in the Package model
-    await Package.findOneAndUpdate(
-      { _id: packageId },
-      { deliveryPerson: assignedTo }
-    );
+    await Package.findOneAndUpdate({ _id: packageId }, { deliveryPerson });
 
     await ActivityLog.create({
       user: req.user._id,
@@ -170,9 +174,10 @@ router.patch("/:id/status", async (req, res) => {
       { new: true }
     );
 
-    // Update the deliveryStatus in the Package model if status is changed
+    // Update the deliveryStatus and deliveryDate in the Package model if status is changed
     if (status !== previousStatus) {
       let deliveryStatus = "";
+      let deliveryDate = null;
       switch (status) {
         case "Pending":
           deliveryStatus = "Pending";
@@ -180,13 +185,17 @@ router.patch("/:id/status", async (req, res) => {
         case "In Transit":
           deliveryStatus = "In Transit";
           break;
-        case "Delivered":
+        case "Completed":
           deliveryStatus = "Delivered";
+          deliveryDate = new Date();
           break;
         default:
           break;
       }
-      await Package.findByIdAndUpdate(packageId, { deliveryStatus });
+      await Package.findByIdAndUpdate(packageId, {
+        deliveryStatus,
+        deliveryDate,
+      });
     }
 
     await ActivityLog.create({
