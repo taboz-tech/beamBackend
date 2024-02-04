@@ -2,15 +2,27 @@ const express = require("express");
 const router = express.Router();
 const PackageAssignment = require("../models/packageAssignment_model");
 const Package = require("../models/package_model");
+const User = require("../models/user_model");
 const ActivityLog = require("../models/activity_model");
 const mongoose = require("mongoose");
 
 // Route to create a new package assignment and update DeliveryPerson in Package model
 router.post("/", async (req, res) => {
-  const { packageId, assignedTo, additionalDetails } = req.body;
+  const { packageId, assignedTo, additionalDetails, assignedToFullName } =
+    req.body;
   const assignedBy = req.user._id;
 
   try {
+    // Check if the package is already assigned
+    const packageExists = await PackageAssignment.findOne({
+      package: packageId,
+    });
+    if (packageExists) {
+      return res
+        .status(400)
+        .json({ error: "Package is already assigned to someone." });
+    }
+
     // Create the package assignment
     const newAssignment = await PackageAssignment.create({
       package: packageId,
@@ -22,14 +34,14 @@ router.post("/", async (req, res) => {
     // Update the DeliveryPerson and deliveryStatus in the Package model
     await Package.findByIdAndUpdate(
       packageId,
-      { deliveryPerson: assignedTo, deliveryStatus: "In Transit" },
+      { deliveryPerson: assignedToFullName, deliveryStatus: "In Transit" },
       { new: true }
     );
 
     await ActivityLog.create({
       user: req.user._id,
       action: "Create Package Assignment",
-      details: `Package assignment created for ${packageId} and assigned to ${assignedTo}`,
+      details: `Package assignment created for ${packageId} and assigned to ${assignedToFullName}`,
       status: "success",
     });
     res.status(201).json(newAssignment);
@@ -47,7 +59,9 @@ router.post("/", async (req, res) => {
 // Route to get all package assignments
 router.get("/", async (req, res) => {
   try {
-    const assignments = await PackageAssignment.find();
+    const assignments = await PackageAssignment.find()
+      .populate("assignedTo", "_id firstname lastname")
+      .populate("assignedBy", "_id firstname lastname");
     res.json(assignments);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch package assignments" });
