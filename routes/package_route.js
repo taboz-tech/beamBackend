@@ -3,6 +3,7 @@ const router = express.Router();
 const mongoose = require("mongoose");
 const Package = require("../models/package_model");
 const ActivityLog = require("../models/activity_model");
+const { sendNotification } = require("../socket");
 const ObjectId = mongoose.Types.ObjectId;
 
 // Function to handle errors and log activity
@@ -102,6 +103,12 @@ router.post("/", async (req, res) => {
       `New package created: ${senderName} `,
       null
     );
+
+    // Send notification to user (assuming you have the userId)
+    const userId = req.user._id;
+    const notification = `New package created for :${senderName} by:${req.user.firstname} ${req.user.lastname}`;
+    sendNotification(userId, notification);
+
     res.status(201).json(newPackage);
   } catch (err) {
     await handleErrorAndLog(
