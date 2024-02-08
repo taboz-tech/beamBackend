@@ -37,6 +37,27 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
+const authenticateSocketToken = async (token, socket, next) => {
+  if (!token) {
+    return next(new Error("Unauthorized"));
+  }
+
+  try {
+    const decodedToken = jwt.verify(token, process.env.SECRET_KEY);
+    const user = await User.findById(decodedToken.userId);
+
+    if (!user) {
+      return next(new Error("User not found"));
+    }
+
+    // Attach user information to the socket for later use
+    socket.user = user;
+    next();
+  } catch (error) {
+    return next(new Error("Invalid token"));
+  }
+};
+
 const isAdmin = (req, res, next) => {
   const user = req.user;
 
@@ -47,4 +68,4 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { authenticateToken, isAdmin };
+module.exports = { authenticateToken, isAdmin, authenticateSocketToken };
