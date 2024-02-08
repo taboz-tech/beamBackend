@@ -29,6 +29,7 @@ const user_router = require("./routes/user_personal_route");
 const package_router = require("./routes/package_route");
 const log_router = require("./routes/activity_route");
 const packageAssignment_router = require("./routes/packageAssignment_route");
+const { initSocket } = require("./socket");
 
 //---- ROUTER APP USE IMPLEMENTATION ------
 
@@ -42,6 +43,8 @@ app.use(`${prefix}/packages`, package_router);
 app.use(`${prefix}/logs`, log_router);
 app.use(`${prefix}/assignment`, packageAssignment_router);
 
-app.listen(3061, () => {
+const server = app.listen(3061, () => {
   console.log("Server is running at port 3061");
 });
+
+const io = initSocket(server);
