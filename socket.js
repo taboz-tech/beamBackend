@@ -3,13 +3,12 @@ const { authenticateSocketToken } = require("./authMiddleware");
 const { Server } = require("socket.io");
 
 // Define data structure to store active connections and pending notifications
-const activeConnections = new Map(); // Map userId => socket
-const pendingNotifications = new Map(); // Map userId => Array of notifications
+const activeConnections = new Map();
+const pendingNotifications = new Map();
 
 const socketAuthMiddleware = async (socket, next) => {
   try {
     const token = socket.handshake.auth.token;
-    console.log("Received token:", token);
 
     await authenticateSocketToken(token, socket, (error) => {
       if (error) {
@@ -29,14 +28,9 @@ const socketAuthMiddleware = async (socket, next) => {
 
 // Function to send notification to a specific user
 const sendNotification = (userId, notification) => {
-  console.log(activeConnections);
-  console.log(`the user i want to log is ${userId}`);
   const userIdString = userId.toString();
-  console.log(`userIdString: ${userIdString}`); // Add this line
   const socket = activeConnections.get(userIdString);
-  console.log(`the socket after retrieving is ${socket}`);
   if (socket) {
-    console.log(`It's available for ${userId}`);
     // User is online, send notification directly
     socket.emit("notification", notification);
   } else {
@@ -44,7 +38,6 @@ const sendNotification = (userId, notification) => {
     storePendingNotification(userId, notification);
   }
 };
-
 
 const initSocket = (server) => {
   const io = new Server(server, {
@@ -57,25 +50,24 @@ const initSocket = (server) => {
 
   io.on("connection", async (socket) => {
     try {
-      const userId = socket.user ? socket.user._id : null;
+      const userId = socket.user ? socket.user._id.toString() : null;
       if (userId) {
         console.log(`User ${userId} connected via socket: ${socket.id}`);
         // Store active connection
-        activeConnections.set(userId.toString(), socket);
+        activeConnections.set(userId, socket);
         // Check for pending notifications and send them if any
         const pending = getPendingNotifications(userId);
         if (pending.length > 0) {
           pending.forEach((notification) => {
-            socket.emit("notification", notification);
+            sendNotification(userId, notification);
           });
-          clearPendingNotifications(userId); // Clear pending notifications after sending
+          clearPendingNotifications(userId);
         }
-
+  
         socket.on("disconnect", () => {
           console.log(`User ${userId} disconnected`);
           activeConnections.delete(userId);
         });
-
       } else {
         console.log(`Anonymous user connected via socket: ${socket.id}`);
       }
@@ -83,6 +75,7 @@ const initSocket = (server) => {
       console.error("Error logging user ID on socket connection:", error);
     }
   });
+  
 
   // Function to handle disconnection and remove from active connections
   io.on("disconnect", () => {
