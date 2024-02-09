@@ -1,10 +1,10 @@
 const socketio = require("socket.io");
 const { authenticateSocketToken } = require("./authMiddleware");
 const { Server } = require("socket.io");
+const Notification = require("./models/notifications_model");
 
-// Define data structure to store active connections and pending notifications
+// Define data structure to store active connections
 const activeConnections = new Map();
-const pendingNotifications = new Map();
 
 const socketAuthMiddleware = async (socket, next) => {
   try {
@@ -56,14 +56,14 @@ const initSocket = (server) => {
         // Store active connection
         activeConnections.set(userId, socket);
         // Check for pending notifications and send them if any
-        const pending = getPendingNotifications(userId);
+        const pending = await getPendingNotifications(userId);
         if (pending.length > 0) {
           pending.forEach((notification) => {
             sendNotification(userId, notification);
           });
           clearPendingNotifications(userId);
         }
-  
+
         socket.on("disconnect", () => {
           console.log(`User ${userId} disconnected`);
           activeConnections.delete(userId);
@@ -75,7 +75,6 @@ const initSocket = (server) => {
       console.error("Error logging user ID on socket connection:", error);
     }
   });
-  
 
   // Function to handle disconnection and remove from active connections
   io.on("disconnect", () => {
@@ -89,20 +88,33 @@ const initSocket = (server) => {
   return io;
 };
 
-// Sample functions for storing and retrieving pending notifications
-const storePendingNotification = (userId, notification) => {
-  if (!pendingNotifications.has(userId)) {
-    pendingNotifications.set(userId, []);
+// Function to store pending notification in MongoDB
+const storePendingNotification = async (userId, notification) => {
+  try {
+    await Notification.create({ userId, notification });
+  } catch (error) {
+    console.error("Error storing pending notification:", error);
   }
-  pendingNotifications.get(userId).push(notification);
 };
 
-const getPendingNotifications = (userId) => {
-  return pendingNotifications.get(userId) || [];
+// Function to retrieve pending notifications for a user from MongoDB
+const getPendingNotifications = async (userId) => {
+  try {
+    const notifications = await Notification.find({ userId });
+    return notifications.map((notification) => notification.notification);
+  } catch (error) {
+    console.error("Error retrieving pending notifications:", error);
+    return [];
+  }
 };
 
-const clearPendingNotifications = (userId) => {
-  pendingNotifications.delete(userId);
+// Function to clear pending notifications for a user from MongoDB
+const clearPendingNotifications = async (userId) => {
+  try {
+    await Notification.deleteMany({ userId });
+  } catch (error) {
+    console.error("Error clearing pending notifications:", error);
+  }
 };
 
 module.exports = { initSocket, sendNotification };
