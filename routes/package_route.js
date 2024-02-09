@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const Package = require("../models/package_model");
 const ActivityLog = require("../models/activity_model");
 const { sendNotification } = require("../socket");
+const getUsersWithAdminRole = require("../Functions/User");
 const ObjectId = mongoose.Types.ObjectId;
 
 // Function to handle errors and log activity
@@ -105,9 +106,22 @@ router.post("/", async (req, res) => {
     );
 
     // Send notification to user (assuming you have the userId)
-    const userId = req.user._id;
-    const notification = `New package created for :${senderName} by:${req.user.firstname} ${req.user.lastname}`;
-    sendNotification(userId, notification);
+    const admins = await getUsersWithAdminRole();
+    
+    const notification = `New Package Created For ${senderName} By ${req.user.firstname} ${req.user.lastname}`;
+    admins.forEach(async (adminId) => {
+      try {
+          await sendNotification(adminId, notification);
+      } catch (error) {
+        await handleErrorAndLog(
+          req,
+          res,
+          "New Package Notification",
+          `Error sending notification to admin: ${error}`,
+          err
+        );
+      }
+  });
 
     res.status(201).json(newPackage);
   } catch (err) {
@@ -145,6 +159,23 @@ router.delete("/:id", async (req, res) => {
       `Package deleted: ${deletedPackage.senderName}`,
       null
     );
+
+    const admins = await getUsersWithAdminRole();
+    
+    const notification = `Package Deleted For ${deletedPackage.senderName} By ${req.user.firstname} ${req.user.lastname}`;
+    admins.forEach(async (adminId) => {
+      try {
+          await sendNotification(adminId, notification);
+      } catch (error) {
+        await handleErrorAndLog(
+          req,
+          res,
+          "Delete Package Notification",
+          `Error sending notification to admin: ${error}`,
+          err
+        );
+      }
+  });
 
     res.json({ message: "Package deleted" });
   } catch (error) {
