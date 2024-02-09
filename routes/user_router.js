@@ -5,6 +5,8 @@ const UserModel = require("../models/user_model");
 const ActivityLog = require("../models/activity_model");
 const ObjectId = mongoose.Types.ObjectId;
 const bcrypt = require("bcrypt");
+const getUsersWithAdminRole = require("../Functions/User");
+const { sendNotification } = require("../socket");
 
 // GET all users
 router.get("/", async (req, res) => {
@@ -50,17 +52,16 @@ router.put("/:userID", async (req, res) => {
       user: req.user._id,
       action: "Update User Record",
       details: `User record updated: ${user.firstname} ${user.lastname}`,
-      status: "success"
+      status: "success",
     });
 
     res.json(updatedUserRecord);
   } catch (error) {
-
     await ActivityLog.create({
       user: req.user._id,
       action: "Update User Record",
       details: `Error updating user record ${userID}: ${error.message}`,
-      status: "failure"
+      status: "failure",
     });
 
     res
@@ -96,9 +97,27 @@ router.get("/:userID", async (req, res) => {
 // POST a new user with hashed password
 router.post("/", async (req, res) => {
   try {
-    const { firstname, lastname, email, password, mobile, gender, address } = req.body;
+    const {
+      firstname,
+      lastname,
+      email,
+      password,
+      mobile,
+      gender,
+      address,
+      roles,
+    } = req.body;
 
-    if (!firstname || !lastname || !email || !password || !mobile || !gender || !address) {
+    if (
+      !firstname ||
+      !lastname ||
+      !email ||
+      !password ||
+      !mobile ||
+      !gender ||
+      !address ||
+      !roles
+    ) {
       return res.status(400).json({ error: "All fields are required" });
     }
 
@@ -110,6 +129,7 @@ router.post("/", async (req, res) => {
       mobile,
       gender,
       address,
+      roles,
     });
 
     // Ensure email uniqueness
@@ -120,7 +140,24 @@ router.post("/", async (req, res) => {
         user: req.user._id,
         action: "Create New User",
         details: `New user created: ${newUser.firstname} ${newUser.lastname}`,
-        status: "success"
+        status: "success",
+      });
+
+      const admins = await getUsersWithAdminRole();
+
+      const notification = `New User Created ${firstname} ${lastname} By ${req.user.firstname} ${req.user.lastname}`;
+      admins.forEach(async (adminId) => {
+        try {
+          await sendNotification(adminId, notification);
+        } catch (error) {
+          await handleErrorAndLog(
+            req,
+            res,
+            "New User Notification",
+            `Error sending notification to admin: ${error}`,
+            err
+          );
+        }
       });
 
       res.status(201).json(savedUser);
@@ -135,12 +172,11 @@ router.post("/", async (req, res) => {
         .json({ error: "Internal Server Error", details: error.message });
     }
   } catch (error) {
-
     await ActivityLog.create({
       user: req.user._id,
       action: "Create New User",
       details: `Error creating new user: ${error.message}`,
-      status: "failure"
+      status: "failure",
     });
 
     res
@@ -163,7 +199,6 @@ router.delete("/:userID", async (req, res) => {
       _id: new ObjectId(userID),
     });
 
-    const user = await UserModel.findById(userID);
 
     if (!deletedUser) {
       return res.status(404).json({ error: "User not found" });
@@ -172,8 +207,25 @@ router.delete("/:userID", async (req, res) => {
     await ActivityLog.create({
       user: req.user._id,
       action: "Delete User",
-      details: `User deleted: ${user.firstname} ${user.lastname}`,
-      status: "success"
+      details: `User deleted: ${deletedUser.firstname} ${deletedUser.lastname}`,
+      status: "success",
+    });
+
+    const admins = await getUsersWithAdminRole();
+
+    const notification = `User Deleted ${deletedUser.firstname} ${deletedUser.lastname} By ${req.user.firstname} ${req.user.lastname}`;
+    admins.forEach(async (adminId) => {
+      try {
+        await sendNotification(adminId, notification);
+      } catch (error) {
+        await handleErrorAndLog(
+          req,
+          res,
+          "Delete User Notification",
+          `Error sending notification to admin: ${error}`,
+          err
+        );
+      }
     });
 
     res.json({ message: "User deleted" });
@@ -182,7 +234,7 @@ router.delete("/:userID", async (req, res) => {
       user: req.user._id,
       action: "Delete User",
       details: `Error deleting user ${req.params.userID}: ${error.message}`,
-      status: "failure"
+      status: "failure",
     });
 
     console.error(error);
@@ -222,17 +274,16 @@ router.put("/:userID/status", async (req, res) => {
       user: req.user._id,
       action: "Update User Status",
       details: `User status updated: ${user.firstname} ${user.lastname} (${status})`,
-      status: "success"
+      status: "success",
     });
 
     res.json(updatedUserRecord);
   } catch (error) {
-    
     await ActivityLog.create({
       user: req.user._id,
       action: "Update User Status",
       details: `Error updating user status ${userID}: ${error.message}`,
-      status: "failure"
+      status: "failure",
     });
     res
       .status(500)
