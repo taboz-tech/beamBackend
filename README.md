@@ -1,0 +1,111 @@
+
+
+
+# HotCourier Management System
+
+HotCourier Management System is a Node.js application built with Express.js and MongoDB for managing courier services. It provides APIs for user authentication, user management, package management, activity logging, package assignments, and analytics.
+
+---
+
+## Features
+
+- **User Authentication:** Secure user authentication using JWT tokens.
+- **Role-based Access Control:** Admin and User roles with different access permissions.
+- **User Management:** CRUD operations for managing users.
+- **Package Management:** Create, update, and delete courier packages.
+- **Activity Logging:** Log user activities for auditing and monitoring purposes.
+- **Package Assignments:** Assign packages to users for delivery.
+- **Analytics:** Analyze courier service data to gain insights.
+
+---
+
+## Installation
+
+1. **Clone the repository:**
+
+    ```
+    git clone https://github.com/yourusername/hotcourier-management.git
+    ```
+
+2. **Install dependencies:**
+
+    ```
+    cd hotcourier-management
+    npm install
+    ```
+
+3. **Set up environment variables:**
+
+    Create a `.env` file in the root directory and add the following variables:
+
+    ```
+    DB_URL=your_mongodb_connection_string
+    ```
+
+4. **Start the server:**
+
+    ```
+    npm start
+    ```
+
+    The server will start running on http://localhost:3061 by default.
+
+---
+
+## Usage
+
+### User Authentication
+
+- **Register a new user:** `POST /hotCourier/register`
+- **Login:** `POST /hotCourier/login`
+
+### User Management
+
+- **Get all users (Admin only):** `GET /hotCourier/users`
+- **Get user by ID:** `GET /hotCourier/users/:userId`
+- **Update user:** `PUT /hotCourier/users/:userId`
+- **Delete user:** `DELETE /hotCourier/users/:userId`
+
+### Package Management
+
+- **Create a new package:** `POST /hotCourier/packages`
+- **Get all packages:** `GET /hotCourier/packages`
+- **Get package by ID:** `GET /hotCourier/packages/:packageId`
+- **Update package:** `PUT /hotCourier/packages/:packageId`
+- **Delete package:** `DELETE /hotCourier/packages/:packageId`
+
+### Activity Logging
+
+- **Get all activity logs (Admin only):** `GET /hotCourier/logs`
+- **Get activity log by ID:** `GET /hotCourier/logs/:logId`
+
+### Package Assignments
+
+- **Assign package to user:** `POST /hotCourier/assignment`
+- **Get all package assignments:** `GET /hotCourier/assignment`
+- **Get package assignment by ID:** `GET /hotCourier/assignment/:assignmentId`
+- **Update package assignment:** `PUT /hotCourier/assignment/:assignmentId`
+- **Delete package assignment:** `DELETE /hotCourier/assignment/:assignmentId`
+
+### Analytics
+
+- **Get analytics data:** `GET /hotCourier/analytics`
+
+---
+
+## Contributing
+
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+
+---
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+---
+
+## Credits
+
+- **Author:** Tavonga Mafura
+- **Email:** mafuratavonga@gmail.com

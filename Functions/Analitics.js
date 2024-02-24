@@ -21,7 +21,7 @@ async function getLoggedInUsersAnalytics() {
         $gte: startOfYesterday.toDate(),
         $lt: startOfToday.toDate(),
       },
-    });
+    }); 
 
     // Query to find all users who have logged in at least once
     const loggedInUsersCount = await User.countDocuments({
