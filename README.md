@@ -24,13 +24,13 @@ HotCourier Management System is a Node.js application built with Express.js and 
 1. **Clone the repository:**
 
     ```
-    git clone https://github.com/yourusername/hotcourier-management.git
+    git clone https://github.com/taboz-tech/hotCourier-Backend.git
     ```
 
 2. **Install dependencies:**
 
     ```
-    cd hotcourier-management
+    cd hotCourier-Backend
     npm install
     ```
 
@@ -39,7 +39,9 @@ HotCourier Management System is a Node.js application built with Express.js and 
     Create a `.env` file in the root directory and add the following variables:
 
     ```
-    DB_URL=your_mongodb_connection_string
+    DB_URL=mongodb://127.0.0.1:27017/hotCourier_db?ssl=false
+    SECRET_KEY=D1273193E7D71E9CD95E61A13321B
+    REFRESH_TOKEN_SECRET=CEF7E2118ED93947C12326E5E3D58
     ```
 
 4. **Start the server:**
