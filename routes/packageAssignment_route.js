@@ -232,7 +232,7 @@ router.patch("/:id/status", async (req, res) => {
 
     const admins = await getUsersWithAdminRole();
     
-    const notification = `Package with ref ${currentAssignment.package.ref} has been delivered to ${currentAssignment.package.recipientName} By ${req.user.firstname} ${req.user.lastname}`;
+    const notification = `Package with ref ${currentAssignment.package.ref} has been delivered By ${req.user.firstname} ${req.user.lastname}`;
     admins.forEach(async (adminId) => {
       try {
           await sendNotification(adminId, notification);

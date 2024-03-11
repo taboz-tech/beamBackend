@@ -40,10 +40,6 @@ router.get("/", async (req, res) => {
 // Route to create a new package
 router.post("/", async (req, res) => {
   const {
-    senderName,
-    senderAddress,
-    recipientName,
-    recipientAddress,
     senderLocation,
     recipientLocation,
     additionalNotes,
@@ -80,10 +76,6 @@ router.post("/", async (req, res) => {
   const deliveryStatus = "Pending";
 
   const package = new Package({
-    senderName,
-    senderAddress,
-    recipientName,
-    recipientAddress,
     deliveryStatus,
     senderLocation,
     recipientLocation,
@@ -101,14 +93,14 @@ router.post("/", async (req, res) => {
       req,
       res,
       "Create New Package",
-      `New package created: ${senderName} `,
+      `New package created: ${ref} `,
       null
     );
 
     // Send notification to user (assuming you have the userId)
     const admins = await getUsersWithAdminRole();
     
-    const notification = `New Package Created For ${senderName} By ${req.user.firstname} ${req.user.lastname}`;
+    const notification = `New Package Created ${ref} By ${req.user.firstname} ${req.user.lastname}`;
     admins.forEach(async (adminId) => {
       try {
           await sendNotification(adminId, notification);
@@ -156,13 +148,13 @@ router.delete("/:id", async (req, res) => {
       req,
       res,
       "Delete Package",
-      `Package deleted: ${deletedPackage.senderName}`,
+      `Package deleted: ${deletedPackage.ref}`,
       null
     );
 
     const admins = await getUsersWithAdminRole();
     
-    const notification = `Package Deleted For ${deletedPackage.senderName} By ${req.user.firstname} ${req.user.lastname}`;
+    const notification = `Package Deleted ${deletedPackage.ref} By ${req.user.firstname} ${req.user.lastname}`;
     admins.forEach(async (adminId) => {
       try {
           await sendNotification(adminId, notification);
@@ -205,7 +197,7 @@ router.patch("/:id", async (req, res) => {
       req,
       res,
       "Update Package Record",
-      `Package record updated: ${package.senderName}`,
+      `Package record updated: ${package.ref}`,
       null
     );
 

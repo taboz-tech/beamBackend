@@ -5,19 +5,15 @@ const packageSchema = new Schema(
   {
     senderName: {
       type: String,
-      required: true,
     },
     senderAddress: {
       type: String,
-      required: true,
     },
     recipientName: {
       type: String,
-      required: true,
     },
     recipientAddress: {
       type: String,
-      required: true,
     },
     deliveryStatus: {
       type: String,
