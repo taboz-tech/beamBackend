@@ -119,4 +119,46 @@ router.get("/:userID", async (req, res) => {
   }
 });
 
+// GET all users
+router.get("/", async (req, res) => {
+  try {
+    const users = await User.find();
+    res.json(users);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ error: "Internal Server Error", details: error.message });
+  }
+});
+
+// GET user's full name and last login time
+router.get("/fullname/:userID", async (req, res) => {
+  try {
+    const userID = req.params.userID;
+
+    // Check if the provided user ID is a valid ObjectId
+    if (!ObjectId.isValid(userID)) {
+      return res.status(400).json({ error: "Invalid User ID" });
+    }
+
+    const user = await User.findOne({ _id: new ObjectId(userID) });
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // Combine first name and last name to get full name
+    const fullName = `${user.firstname} ${user.lastname}`;
+
+    // Get last login time
+    const lastLogin = user.lastLogin || "Never logged in";
+
+    res.json({ fullName, lastLogin });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ error: "Internal Server Error", details: error.message });
+  }
+});
+
 module.exports = router;

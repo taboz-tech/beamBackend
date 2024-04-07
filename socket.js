@@ -2,6 +2,9 @@ const socketio = require("socket.io");
 const { authenticateSocketToken } = require("./authMiddleware");
 const { Server } = require("socket.io");
 const Notification = require("./models/notifications_model");
+const User = require("./models/user_model");
+const Message = require("./models/messages_model");
+
 
 // Define data structure to store active connections
 const activeConnections = new Map();
@@ -55,6 +58,9 @@ const initSocket = (server) => {
         console.log(`User ${userId} connected via socket: ${socket.id}`);
         // Store active connection
         activeConnections.set(userId, socket);
+        // Update last seen timestamp
+        await updateLastSeen(userId);
+        
         // Check for pending notifications and send them if any
         const pending = await getPendingNotifications(userId);
         if (pending.length > 0) {
@@ -67,6 +73,56 @@ const initSocket = (server) => {
         socket.on("disconnect", () => {
           console.log(`User ${userId} disconnected`);
           activeConnections.delete(userId);
+           // Update last seen timestamp when user disconnects
+           updateLastSeen(userId)
+            .then(() => {})
+            .catch((error) => {
+              console.error("Error updating last seen timestamp:", error);
+            });
+        });
+        // Listen for message events
+        socket.on("send_message", async (data) => {
+          try {
+            // Create message document and save to database
+            const message = await Message.create({
+              sender: userId,
+              receiver: data.receiver,
+              message: data.message,
+              status: "pending",
+            });
+
+            // Check if the receiver is online
+            const receiverSocket = activeConnections.get(
+              data.receiver.toString()
+            );
+
+            // Get sender's details
+            const senderDetails = await User.findById(userId);
+            const senderName = `${senderDetails.firstname} ${senderDetails.lastname}`;
+
+            if (receiverSocket) {
+              // If online, emit a socket event to deliver the message in real-time
+              receiverSocket.emit("receive_message", message);
+              const notification = `New message received from ${senderName}`;
+              sendNotification(data.receiver, notification);
+
+              // Update timeReceived to current date/time and status
+              message.timeReceived = new Date();
+              message.status = "delivered";
+              await message.save();
+            } else {
+              // If offline, store the message as a pending notification
+              // Get sender's details
+              const senderDetails = await User.findById(userId);
+              const senderName = `${senderDetails.firstname} ${senderDetails.lastname}`;
+              storePendingNotification(
+                data.receiver,
+                `New message received from ${senderName}`
+              );
+            }
+          } catch (error) {
+            console.error("Error sending message:", error);
+          }
         });
       } else {
         console.log(`Anonymous user connected via socket: ${socket.id}`);
@@ -114,6 +170,16 @@ const clearPendingNotifications = async (userId) => {
     await Notification.deleteMany({ userId });
   } catch (error) {
     console.error("Error clearing pending notifications:", error);
+  }
+};
+
+// Define a function to update the last seen timestamp for a user
+const updateLastSeen = async (userId) => {
+  try {
+    // Update the last seen timestamp in your database
+    await User.findByIdAndUpdate(userId, { lastLogin: new Date() });
+  } catch (error) {
+    console.error("Error updating last seen timestamp:", error);
   }
 };
 
