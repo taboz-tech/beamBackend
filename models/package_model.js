@@ -55,6 +55,16 @@ const packageSchema = new Schema(
     deliveryPerson: {
       type: String,
     },
+    currency: {
+      type: String,
+      enum: ["USD", "ZIG"], // Add more currencies if needed
+      default: "USD", // Default currency
+      required: true,
+    },
+    price: {
+      type: Number,
+      required: true,
+    },
   },
   {
     timestamps: true,

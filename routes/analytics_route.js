@@ -1,10 +1,5 @@
 const express = require("express");
 const router = express.Router();
-const mongoose = require("mongoose");
-const User = require("../models/user_model");
-const Package = require("../models/package_model");
-const PackageAssignment = require("../models/packageAssignment_model");
-const moment = require("moment");
 const {
   getLoggedInUsersAnalytics,
   getPackageStatistics,
@@ -14,6 +9,10 @@ const {
   getLeastAssignedUsers,
   getUsersWithLessAssignments,
 } = require("../Functions/Analitics");
+const {
+  getAllDailyReports,
+  getTotalForToday,
+} = require("../Functions/DailyReport");
 
 // Route to get analytics
 router.get("/stats", async (req, res) => {
@@ -25,6 +24,9 @@ router.get("/stats", async (req, res) => {
     const topAssignedUsers = await getTopAssignedUsers();
     const leastAssignedUsers = await getLeastAssignedUsers();
     const usersWithLessAssignments = await getUsersWithLessAssignments();
+    const dailyReport = await getAllDailyReports();
+    const totalSales = await getTotalForToday("sales");
+    const totalExpenses = await getTotalForToday("expenses");
     res.json({
       userStats,
       packageStats,
@@ -33,6 +35,9 @@ router.get("/stats", async (req, res) => {
       topAssignedUsers,
       leastAssignedUsers,
       usersWithLessAssignments,
+      dailyReport,
+      totalSales,
+      totalExpenses,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

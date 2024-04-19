@@ -6,6 +6,10 @@ const ActivityLog = require("../models/activity_model");
 const { sendNotification } = require("../socket");
 const getUsersWithAdminRole = require("../Functions/User");
 const { generatePackageId } = require("../Functions/PackageId");
+const {
+  updateDailyReport,
+  decreaseDailyReport,
+} = require("../Functions/DailyReport");
 const ObjectId = mongoose.Types.ObjectId;
 
 // Function to handle errors and log activity
@@ -48,6 +52,8 @@ router.post("/", async (req, res) => {
     senderPhone,
     recipientPhone,
     packageDescription,
+    price,
+    currency,
   } = req.body;
 
   const ref = await generatePackageId();
@@ -63,6 +69,8 @@ router.post("/", async (req, res) => {
     senderPhone,
     recipientPhone,
     packageDescription,
+    price,
+    currency,
   });
 
   try {
@@ -92,6 +100,8 @@ router.post("/", async (req, res) => {
         );
       }
     });
+    await updateDailyReport("totalSales", price);
+    await updateDailyReport("packagesReceived");
 
     res.status(201).json(newPackage);
   } catch (err) {
@@ -121,6 +131,12 @@ router.delete("/:id", async (req, res) => {
     if (!deletedPackage) {
       return res.status(404).json({ error: "Package not found" });
     }
+    await decreaseDailyReport(
+      "totalSales",
+      deletedPackage.createdAt,
+      deletedPackage.price
+    );
+    await decreaseDailyReport("packagesReceived", deletedPackage.createdAt);
 
     await handleErrorAndLog(
       req,
@@ -165,10 +181,16 @@ router.patch("/:id", async (req, res) => {
 
   try {
     const package = await Package.findById(packageId);
+    await decreaseDailyReport("totalSales", package.createdAt, package.price);
     const updatedPackage = await Package.findByIdAndUpdate(
       packageId,
       req.body,
       { new: true }
+    );
+    await updateDailyReport(
+      "totalSales",
+      updatedPackage.price,
+      updatedPackage.createdAt
     );
 
     await handleErrorAndLog(

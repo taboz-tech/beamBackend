@@ -4,9 +4,12 @@ const PackageAssignment = require("../models/packageAssignment_model");
 const Package = require("../models/package_model");
 const User = require("../models/user_model");
 const ActivityLog = require("../models/activity_model");
-const mongoose = require("mongoose");
 const { sendNotification } = require("../socket");
 const getUsersWithAdminRole = require("../Functions/User");
+const {
+  decreaseDailyReport,
+  updateDailyReport,
+} = require("../Functions/DailyReport");
 
 // Route to create a new package assignment and update DeliveryPerson in Package model
 router.post("/", async (req, res) => {
@@ -201,6 +204,18 @@ router.patch("/:id/status", async (req, res) => {
 
     // Update the deliveryStatus and deliveryDate in the Package model if status is changed
     if (status !== previousStatus) {
+      if (status === "Pending") {
+        await decreaseDailyReport(
+          "packagesDelivered",
+          updatedAssignment.createdAt
+        );
+      } else if (status === "Completed") {
+        await updateDailyReport(
+          "packagesDelivered",
+          1,
+          updatedAssignment.createdAt
+        );
+      }
       let deliveryStatus = "";
       let deliveryDate = null;
       switch (status) {
@@ -231,11 +246,11 @@ router.patch("/:id/status", async (req, res) => {
     });
 
     const admins = await getUsersWithAdminRole();
-    
+
     const notification = `Package with ref ${currentAssignment.package.ref} has been delivered By ${req.user.firstname} ${req.user.lastname}`;
     admins.forEach(async (adminId) => {
       try {
-          await sendNotification(adminId, notification);
+        await sendNotification(adminId, notification);
       } catch (error) {
         await handleErrorAndLog(
           req,
@@ -245,7 +260,7 @@ router.patch("/:id/status", async (req, res) => {
           err
         );
       }
-  });
+    });
 
     res.json(updatedAssignment);
   } catch (error) {
