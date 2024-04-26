@@ -113,16 +113,6 @@ async function decreaseDailyReport(transactionType, createdAt, amount = 0) {
   }
 }
 
-async function getAllDailyReports() {
-  try {
-    const reports = await DailyReport.find(); // Retrieve all documents from DailyReport collection
-    return reports;
-  } catch (error) {
-    console.error("Error fetching daily reports:", error);
-    throw error; // Forward the error for handling upstream
-  }
-}
-
 async function getTotalForToday(type) {
   try {
     // Get current date
@@ -156,6 +146,5 @@ async function getTotalForToday(type) {
 module.exports = {
   updateDailyReport,
   decreaseDailyReport,
-  getAllDailyReports,
   getTotalForToday,
 };

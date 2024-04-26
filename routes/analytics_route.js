@@ -9,10 +9,7 @@ const {
   getLeastAssignedUsers,
   getUsersWithLessAssignments,
 } = require("../Functions/Analitics");
-const {
-  getAllDailyReports,
-  getTotalForToday,
-} = require("../Functions/DailyReport");
+const { getTotalForToday } = require("../Functions/DailyReport");
 
 // Route to get analytics
 router.get("/stats", async (req, res) => {
@@ -24,7 +21,6 @@ router.get("/stats", async (req, res) => {
     const topAssignedUsers = await getTopAssignedUsers();
     const leastAssignedUsers = await getLeastAssignedUsers();
     const usersWithLessAssignments = await getUsersWithLessAssignments();
-    const dailyReport = await getAllDailyReports();
     const totalSales = await getTotalForToday("sales");
     const totalExpenses = await getTotalForToday("expenses");
     res.json({
@@ -35,7 +31,6 @@ router.get("/stats", async (req, res) => {
       topAssignedUsers,
       leastAssignedUsers,
       usersWithLessAssignments,
-      dailyReport,
       totalSales,
       totalExpenses,
     });

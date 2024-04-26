@@ -33,6 +33,7 @@ const analytics_router = require("./routes/analytics_route");
 const message_router = require("./routes/message_router");
 const expense_category_router = require("./routes/expense_category_router");
 const expense_router = require("./routes/expense_router");
+const reports_router = require("./routes/daily_report");
 const { initSocket } = require("./socket");
 
 //---- ROUTER APP USE IMPLEMENTATION ------
@@ -50,6 +51,7 @@ app.use(`${prefix}/analytics`, analytics_router);
 app.use(`${prefix}/message`, message_router);
 app.use(`${prefix}/expenseCategories`, expense_category_router);
 app.use(`${prefix}/expenses`, expense_router);
+app.use(`${prefix}/reports`, reports_router);
 
 const server = app.listen(3061, () => {
   console.log("Server is running at port 3061");
