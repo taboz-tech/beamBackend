@@ -5,6 +5,7 @@ const User = require("./models/user_model");
 const excludedRoutes = [
   { url: "/hotCourier/login", method: "POST" },
   { url: "/hotCourier/refresh-token", method: "POST" },
+  { url: "/hotCourier/initialize", method: "POST" }
 ];
 
 const shouldSkipAuthentication = (req) => {
