@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const UserModel = require("../models/user_model");
-const ActivityLog = require("../models/activity_model");
 
 // POST initialize initial user
 router.post("/", async (req, res) => {
@@ -55,22 +54,8 @@ router.post("/", async (req, res) => {
     // Save the initial user
     const savedUser = await newUser.save();
 
-    await ActivityLog.create({
-      user: req.user ? req.user._id : null,
-      action: "Initialize User",
-      details: `Initial user created: ${newUser.firstname} ${newUser.lastname}`,
-      status: "success",
-    });
-
     res.status(201).json(savedUser);
   } catch (error) {
-    await ActivityLog.create({
-      user: req.user ? req.user._id : null,
-      action: "Initialize User",
-      details: `Error initializing user: ${error.message}`,
-      status: "failure",
-    });
-
     res
       .status(500)
       .json({ error: "Internal Server Error", details: error.message });
