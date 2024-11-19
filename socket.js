@@ -1,9 +1,7 @@
-const socketio = require("socket.io");
 const { authenticateSocketToken } = require("./authMiddleware");
 const { Server } = require("socket.io");
 const Notification = require("./models/notifications_model");
 const User = require("./models/user_model");
-const Message = require("./models/messages_model");
 
 
 // Define data structure to store active connections
@@ -80,50 +78,7 @@ const initSocket = (server) => {
               console.error("Error updating last seen timestamp:", error);
             });
         });
-        // Listen for message events
-        socket.on("send_message", async (data) => {
-          try {
-            // Create message document and save to database
-            const message = await Message.create({
-              sender: userId,
-              receiver: data.receiver,
-              message: data.message,
-              status: "pending",
-            });
-
-            // Check if the receiver is online
-            const receiverSocket = activeConnections.get(
-              data.receiver.toString()
-            );
-
-            // Get sender's details
-            const senderDetails = await User.findById(userId);
-            const senderName = `${senderDetails.firstname} ${senderDetails.lastname}`;
-
-            if (receiverSocket) {
-              // If online, emit a socket event to deliver the message in real-time
-              receiverSocket.emit("receive_message", message);
-              const notification = `New message received from ${senderName}`;
-              sendNotification(data.receiver, notification);
-
-              // Update timeReceived to current date/time and status
-              message.timeReceived = new Date();
-              message.status = "delivered";
-              await message.save();
-            } else {
-              // If offline, store the message as a pending notification
-              // Get sender's details
-              const senderDetails = await User.findById(userId);
-              const senderName = `${senderDetails.firstname} ${senderDetails.lastname}`;
-              storePendingNotification(
-                data.receiver,
-                `New message received from ${senderName}`
-              );
-            }
-          } catch (error) {
-            console.error("Error sending message:", error);
-          }
-        });
+        
       } else {
         console.log(`Anonymous user connected via socket: ${socket.id}`);
       }

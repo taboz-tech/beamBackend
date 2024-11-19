@@ -3,9 +3,9 @@ const User = require("./models/user_model");
 
 // Define an array of routes to skip authentication
 const excludedRoutes = [
-  { url: "/hotCourier/login", method: "POST" },
-  { url: "/hotCourier/refresh-token", method: "POST" },
-  { url: "/hotCourier/initialize", method: "POST" }
+  { url: "/beam/login", method: "POST" },
+  { url: "/beam/refresh-token", method: "POST" },
+  { url: "/beam/initialize", method: "POST" }
 ];
 
 const shouldSkipAuthentication = (req) => {
