@@ -45,7 +45,7 @@ app.use(`${prefix}/logs`, log_router);
 app.use(`${prefix}/analytics`, analytics_router);
 app.use(`${prefix}/initialize`, initialize_router);
 app.use(`${prefix}/students`, student_router);
-app.use(`${prefix}/school`, school_router);
+app.use(`${prefix}/schools`, school_router);
 
 const server = app.listen(3067, () => {
   console.log("Server is running at port 3067");
