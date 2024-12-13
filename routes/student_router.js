@@ -1,8 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
-const StudentModel = require("../models/student_model"); // Import the Student model
-const ActivityLog = require("../models/activity_model"); // Import the Activity Log model
+const StudentModel = require("../models/student_model");
+const SchoolModel = require("../models/school_model"); 
+const ActivityLog = require("../models/activity_model");
 const ObjectId = mongoose.Types.ObjectId;
 
 // **Create a new student**
@@ -28,8 +29,21 @@ router.post("/", async (req, res) => {
             }
         }
 
+        // Validate if school exists
+        if (!ObjectId.isValid(studentData.school)) {
+            return res.status(400).json({ error: "Invalid School ID" });
+        }
+
+        const schoolExists = await SchoolModel.findById(studentData.school);
+        if (!schoolExists) {
+            return res.status(404).json({ error: "School not found" });
+        }
+
         const newStudent = new StudentModel(studentData);
         const savedStudent = await newStudent.save();
+
+        // Populate school details before sending response
+        const populatedStudent = await StudentModel.findById(savedStudent._id).populate('school');
 
         // Log the creation
         await ActivityLog.create({
@@ -39,7 +53,7 @@ router.post("/", async (req, res) => {
             status: "success",
         });
 
-        res.status(201).json({ message: "Student created successfully", student: savedStudent });
+        res.status(201).json({ message: "Student created successfully", student: populatedStudent });
     } catch (error) {
         await ActivityLog.create({
             user: req.user?._id || "system",
@@ -58,9 +72,8 @@ router.post("/", async (req, res) => {
 // **Get all students**
 router.get("/", async (req, res) => {
     try {
-        const students = await StudentModel.find();
+        const students = await StudentModel.find().populate('school');
         res.json(students);
-
     } catch (error) {
         res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
@@ -75,7 +88,7 @@ router.get("/:studentID", async (req, res) => {
             return res.status(400).json({ error: "Invalid Student ID" });
         }
 
-        const student = await StudentModel.findById(studentID);
+        const student = await StudentModel.findById(studentID).populate('school');
         if (!student) {
             return res.status(404).json({ error: "Student not found" });
         }
@@ -90,15 +103,29 @@ router.get("/:studentID", async (req, res) => {
 router.put("/:studentID", async (req, res) => {
     try {
         const studentID = req.params.studentID;
+        const updatedData = req.body;
 
         if (!ObjectId.isValid(studentID)) {
             return res.status(400).json({ error: "Invalid Student ID" });
         }
 
-        const updatedData = req.body;
-        const updatedStudent = await StudentModel.findByIdAndUpdate(studentID, updatedData, {
-            new: true,
-        });
+        // If school is being updated, validate it exists
+        if (updatedData.school) {
+            if (!ObjectId.isValid(updatedData.school)) {
+                return res.status(400).json({ error: "Invalid School ID" });
+            }
+
+            const schoolExists = await SchoolModel.findById(updatedData.school);
+            if (!schoolExists) {
+                return res.status(404).json({ error: "School not found" });
+            }
+        }
+
+        const updatedStudent = await StudentModel.findByIdAndUpdate(
+            studentID, 
+            updatedData, 
+            { new: true }
+        ).populate('school');
 
         if (!updatedStudent) {
             return res.status(404).json({ error: "Student not found" });
@@ -108,11 +135,11 @@ router.put("/:studentID", async (req, res) => {
         await ActivityLog.create({
             user: req.user?._id || "system",
             action: "Update Student",
-            details: `Updated student record: ${updatedStudent.firstname} ${updatedStudent.lastname}`,
+            details: `Student updated: ${updatedStudent.firstname} ${updatedStudent.lastname}`,
             status: "success",
         });
 
-        res.json({ message: "Student updated successfully", student: updatedStudent });
+        res.json(updatedStudent);
     } catch (error) {
         await ActivityLog.create({
             user: req.user?._id || "system",
@@ -121,6 +148,9 @@ router.put("/:studentID", async (req, res) => {
             status: "failure",
         });
 
+        if (error.code === 11000 && error.keyPattern && error.keyPattern.email) {
+            return res.status(400).json({ error: "Email already exists" });
+        }
         res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
 });
