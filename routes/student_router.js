@@ -62,8 +62,24 @@ router.post("/", async (req, res) => {
             status: "failure",
         });
 
-        if (error.code === 11000 && error.keyPattern && error.keyPattern.email) {
-            return res.status(400).json({ error: "Email already exists" });
+        if (error.code === 11000) {
+            const field = Object.keys(error.keyPattern)[0];
+            if (field === 'email') {
+                return res.status(409).json({ error: "Email already exists" });
+            }
+            if (error.keyPattern.firstname && error.keyPattern.lastname && error.keyPattern.school) {
+                return res.status(409).json({ 
+                    error: "Student with same name already exists in this school" 
+                });
+            }
+            return res.status(409).json({ error: "Duplicate record detected" });
+        }
+        if (error instanceof mongoose.Error.ValidationError) {
+            const errors = Object.values(error.errors).map(err => err.message);
+            return res.status(400).json({ error: errors.join(', ') });
+        }
+        if (error.name === 'CastError') {
+            return res.status(400).json({ error: "Invalid data format" });
         }
         res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
@@ -148,8 +164,23 @@ router.put("/:studentID", async (req, res) => {
             status: "failure",
         });
 
-        if (error.code === 11000 && error.keyPattern && error.keyPattern.email) {
-            return res.status(400).json({ error: "Email already exists" });
+        if (error.code === 11000) {
+            if (error.keyPattern.email) {
+                return res.status(409).json({ error: "Email already exists" });
+            }
+            if (error.keyPattern.firstname && error.keyPattern.lastname && error.keyPattern.school) {
+                return res.status(409).json({ 
+                    error: "Student with same name already exists in this school" 
+                });
+            }
+            return res.status(409).json({ error: "Duplicate record detected" });
+        }
+        if (error instanceof mongoose.Error.ValidationError) {
+            const errors = Object.values(error.errors).map(err => err.message);
+            return res.status(400).json({ error: errors.join(', ') });
+        }
+        if (error.name === 'CastError') {
+            return res.status(400).json({ error: "Invalid data format" });
         }
         res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
@@ -189,5 +220,37 @@ router.delete("/:studentID", async (req, res) => {
         res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
 });
+
+// Verify Student
+router.patch("/:studentID/verify", async (req, res) => {
+    try {
+      const studentID = req.params.studentID;
+      
+      if (!ObjectId.isValid(studentID)) {
+        return res.status(400).json({ error: "Invalid Student ID" });
+      }
+  
+      const student = await StudentModel.findByIdAndUpdate(
+        studentID,
+        { isVerified: true },
+        { new: true }
+      ).populate('school');
+  
+      if (!student) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+  
+      await ActivityLog.create({
+        user: req.user?._id,
+        action: "Verify Student",
+        details: `Verified student: ${student.firstname} ${student.lastname}`,
+        status: "success",
+      });
+  
+      res.json({ message: "Student verified", student });
+    } catch (error) {
+      res.status(500).json({ error: "Internal Server Error", details: error.message });
+    }
+  });
 
 module.exports = router;

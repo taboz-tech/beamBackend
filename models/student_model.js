@@ -15,6 +15,7 @@ const StudentSchema = new Schema(
       type: String,
       unique: true,
       required: true,
+      index: true
     },
     gender: {
       type: String,
@@ -55,8 +56,24 @@ const StudentSchema = new Schema(
       enum: ["active", "inactive", "graduated"],
       default: "active",
     },
+    isVerified: {
+      type: Boolean,
+      default: false
+    },
   },
   { timestamps: true }
+);
+
+// Add compound index for duplicate prevention
+StudentSchema.index(
+  { firstname: 1, lastname: 1, school: 1 }, 
+  { 
+    unique: true, 
+    partialFilterExpression: { 
+      school: { $exists: true },
+      status: { $ne: "inactive" } // Optional: only enforce for active students
+    } 
+  }
 );
 
 module.exports = mongoose.model("Student", StudentSchema);
