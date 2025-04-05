@@ -167,4 +167,37 @@ router.delete("/:paymentId", async (req, res) => {
     }
 });
 
+// Approve/Update Payment by Receipt Number
+router.put("/receipt/:receiptNumber", async (req, res) => {
+    try {
+      const { status } = req.body;
+      const { receiptNumber } = req.params;
+  
+      if (!["pending", "completed", "failed", "refunded"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+  
+      const payment = await PaymentModel.findOneAndUpdate(
+        { receiptNumber },
+        { status },
+        { new: true }
+      ).populate(['student', 'school']);
+  
+      if (!payment) {
+        return res.status(404).json({ error: "Payment not found" });
+      }
+  
+      await ActivityLog.create({
+        user: req.user?._id,
+        action: "Update Payment Status",
+        details: `Updated payment ${receiptNumber} to ${status}`,
+        status: "success",
+      });
+  
+      res.json({ message: "Payment status updated", payment });
+    } catch (error) {
+      res.status(500).json({ error: "Internal Server Error", details: error.message });
+    }
+  });
+
 module.exports = router;

@@ -31,18 +31,32 @@ router.post("/", async (req, res) => {
     res.status(201).json({ message: "School created successfully", school: savedSchool });
   } catch (error) {
     await ActivityLog.create({
-      user: req.user?._id || "system",
-      action: "Create School",
-      details: `Error creating school: ${error.message}`,
-      status: "failure",
+        user: req.user?._id || "system",
+        action: "Create School",
+        details: `Error creating school: ${error.message}`,
+        status: "failure",
     });
 
-    if (error.code === 11000 && (error.keyPattern.email || error.keyPattern.name)) {
-      return res.status(400).json({ error: "Name or Email already exists" });
+    if (error.code === 11000) {
+        if (error.keyPattern.name) {
+            return res.status(409).json({ error: "School name already exists" });
+        }
+        if (error.keyPattern.email) {
+            return res.status(409).json({ error: "School email already exists" });
+        }
+        return res.status(409).json({ error: "Duplicate record detected" });
+    }
+    if (error instanceof mongoose.Error.ValidationError) {
+        const errors = Object.values(error.errors).map(err => err.message);
+        return res.status(400).json({ error: errors.join(', ') });
+    }
+    if (error.name === 'CastError') {
+        return res.status(400).json({ error: "Invalid data format" });
     }
     res.status(500).json({ error: "Internal Server Error", details: error.message });
-  }
+}
 });
+
 
 // **Get all schools**
 router.get("/", async (req, res) => {
@@ -84,14 +98,30 @@ router.put("/:schoolID", async (req, res) => {
     res.json({ message: "School updated successfully", school: updatedSchool });
   } catch (error) {
     await ActivityLog.create({
-      user: req.user?._id || "system",
-      action: "Update School",
-      details: `Error updating school: ${error.message}`,
-      status: "failure",
+        user: req.user?._id || "system",
+        action: "Update School",
+        details: `Error updating school: ${error.message}`,
+        status: "failure",
     });
 
+    if (error.code === 11000) {
+        if (error.keyPattern.name) {
+            return res.status(409).json({ error: "School name already exists" });
+        }
+        if (error.keyPattern.email) {
+            return res.status(409).json({ error: "School email already exists" });
+        }
+        return res.status(409).json({ error: "Duplicate record detected" });
+    }
+    if (error instanceof mongoose.Error.ValidationError) {
+        const errors = Object.values(error.errors).map(err => err.message);
+        return res.status(400).json({ error: errors.join(', ') });
+    }
+    if (error.name === 'CastError') {
+        return res.status(400).json({ error: "Invalid data format" });
+    }
     res.status(500).json({ error: "Internal Server Error", details: error.message });
-  }
+}
 });
 
 // **Delete a school by ID**

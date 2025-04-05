@@ -8,6 +8,7 @@ const SchoolSchema = new Schema(
       type: String,
       required: true,
       unique: true,
+      index: true
     },
     address: {
       type: String,
@@ -21,6 +22,7 @@ const SchoolSchema = new Schema(
       type: String,
       required: true,
       unique: true,
+      index: true // Add index for faster lookups
     },
     principal: {
       type: String,

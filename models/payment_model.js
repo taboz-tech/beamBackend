@@ -44,8 +44,10 @@ const PaymentSchema = new Schema(
     receiptNumber: {
       type: String,
       unique: true,
-      required: true,
-    },
+      index: true,
+      default: function() {
+        return Math.floor(10000 + Math.random() * 90000).toString(); // Generates 5-digit number
+      }},
     status: {
       type: String,
       enum: ["pending", "completed", "failed", "refunded"],
@@ -57,5 +59,23 @@ const PaymentSchema = new Schema(
   },
   { timestamps: true }
 );
+
+// Add pre-save validation for uniqueness
+PaymentSchema.pre('save', async function(next) {
+  if (!this.isModified('receiptNumber')) return next();
+  
+  let attempts = 0;
+  while (attempts < 5) {
+    try {
+      const existing = await this.constructor.findOne({ receiptNumber: this.receiptNumber });
+      if (!existing) return next();
+      this.receiptNumber = Math.floor(10000 + Math.random() * 90000).toString();
+      attempts++;
+    } catch (err) {
+      return next(err);
+    }
+  }
+  return next(new Error('Failed to generate unique receipt number after 5 attempts'));
+});
 
 module.exports = mongoose.model("Payment", PaymentSchema);
