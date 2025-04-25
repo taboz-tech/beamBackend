@@ -5,9 +5,33 @@ const StudentModel = require("../models/student_model");
 const SchoolModel = require("../models/school_model"); 
 const ActivityLog = require("../models/activity_model");
 const ObjectId = mongoose.Types.ObjectId;
+const multer = require("multer");
 
-// **Create a new student**
-router.post("/", async (req, res) => {
+// Configure multer for file uploads
+const storage = multer.memoryStorage();
+const upload = multer({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+    fileFilter: (req, file, cb) => {
+        // Accept only PDF files
+        if (file.mimetype === 'application/pdf') {
+            cb(null, true);
+        } else {
+            cb(new Error('Only PDF files are allowed'), false);
+        }
+    }
+});
+
+// Upload fields configuration for multiple files
+const certificateUpload = upload.fields([
+    { name: 'birthCertificate', maxCount: 1 },
+    { name: 'deathCertificate', maxCount: 1 }
+]);
+
+// **Create a new student with certificates**
+router.post("/", certificateUpload, async (req, res) => {
     try {
         const studentData = req.body;
 
@@ -37,6 +61,30 @@ router.post("/", async (req, res) => {
         const schoolExists = await SchoolModel.findById(studentData.school);
         if (!schoolExists) {
             return res.status(404).json({ error: "School not found" });
+        }
+
+        // Handle birth certificate if uploaded
+        if (req.files && req.files.birthCertificate && req.files.birthCertificate[0]) {
+            const file = req.files.birthCertificate[0];
+            studentData.birthCertificate = {
+                data: file.buffer,
+                contentType: file.mimetype,
+                fileName: file.originalname,
+                fileSize: file.size,
+                uploadDate: new Date()
+            };
+        }
+
+        // Handle death certificate if uploaded
+        if (req.files && req.files.deathCertificate && req.files.deathCertificate[0]) {
+            const file = req.files.deathCertificate[0];
+            studentData.deathCertificate = {
+                data: file.buffer,
+                contentType: file.mimetype,
+                fileName: file.originalname,
+                fileSize: file.size,
+                uploadDate: new Date()
+            };
         }
 
         const newStudent = new StudentModel(studentData);
@@ -115,8 +163,8 @@ router.get("/:studentID", async (req, res) => {
     }
 });
 
-// **Update an existing student by ID**
-router.put("/:studentID", async (req, res) => {
+// **Update an existing student by ID with certificates**
+router.put("/:studentID", certificateUpload, async (req, res) => {
     try {
         const studentID = req.params.studentID;
         const updatedData = req.body;
@@ -135,6 +183,30 @@ router.put("/:studentID", async (req, res) => {
             if (!schoolExists) {
                 return res.status(404).json({ error: "School not found" });
             }
+        }
+
+        // Handle birth certificate if uploaded
+        if (req.files && req.files.birthCertificate && req.files.birthCertificate[0]) {
+            const file = req.files.birthCertificate[0];
+            updatedData.birthCertificate = {
+                data: file.buffer,
+                contentType: file.mimetype,
+                fileName: file.originalname,
+                fileSize: file.size,
+                uploadDate: new Date()
+            };
+        }
+
+        // Handle death certificate if uploaded
+        if (req.files && req.files.deathCertificate && req.files.deathCertificate[0]) {
+            const file = req.files.deathCertificate[0];
+            updatedData.deathCertificate = {
+                data: file.buffer,
+                contentType: file.mimetype,
+                fileName: file.originalname,
+                fileSize: file.size,
+                uploadDate: new Date()
+            };
         }
 
         const updatedStudent = await StudentModel.findByIdAndUpdate(
@@ -252,5 +324,88 @@ router.patch("/:studentID/verify", async (req, res) => {
       res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
   });
+
+  // **Get certificates for a specific student**
+router.get("/:studentID/certificates/:certificateType", async (req, res) => {
+    try {
+        const { studentID, certificateType } = req.params;
+
+        if (!ObjectId.isValid(studentID)) {
+            return res.status(400).json({ error: "Invalid Student ID" });
+        }
+
+        if (!['birthCertificate', 'deathCertificate'].includes(certificateType)) {
+            return res.status(400).json({ error: "Invalid certificate type" });
+        }
+
+        const student = await StudentModel.findById(studentID);
+        if (!student) {
+            return res.status(404).json({ error: "Student not found" });
+        }
+
+        const certificate = student[certificateType];
+        if (!certificate || !certificate.data) {
+            return res.status(404).json({ error: `${certificateType} not found for this student` });
+        }
+
+        // Set the appropriate headers for PDF download
+        res.set({
+            'Content-Type': certificate.contentType,
+            'Content-Disposition': `inline; filename="${certificate.fileName || `${certificateType}.pdf`}"`,
+            'Content-Length': certificate.fileSize
+        });
+
+        // Send the PDF file
+        res.send(certificate.data);
+    } catch (error) {
+        res.status(500).json({ error: "Internal Server Error", details: error.message });
+    }
+});
+
+// **Delete a specific certificate**
+router.delete("/:studentID/certificates/:certificateType", async (req, res) => {
+    try {
+        const { studentID, certificateType } = req.params;
+
+        if (!ObjectId.isValid(studentID)) {
+            return res.status(400).json({ error: "Invalid Student ID" });
+        }
+
+        if (!['birthCertificate', 'deathCertificate'].includes(certificateType)) {
+            return res.status(400).json({ error: "Invalid certificate type" });
+        }
+
+        const updateQuery = { $unset: {} };
+        updateQuery.$unset[certificateType] = 1;
+
+        const student = await StudentModel.findByIdAndUpdate(
+            studentID,
+            updateQuery,
+            { new: true }
+        );
+
+        if (!student) {
+            return res.status(404).json({ error: "Student not found" });
+        }
+
+        await ActivityLog.create({
+            user: req.user?._id || "system",
+            action: "Delete Certificate",
+            details: `Deleted ${certificateType} for student: ${student.firstname} ${student.lastname}`,
+            status: "success",
+        });
+
+        res.json({ message: `${certificateType} deleted successfully` });
+    } catch (error) {
+        await ActivityLog.create({
+            user: req.user?._id || "system",
+            action: "Delete Certificate",
+            details: `Error deleting certificate: ${error.message}`,
+            status: "failure",
+        });
+
+        res.status(500).json({ error: "Internal Server Error", details: error.message });
+    }
+});
 
 module.exports = router;

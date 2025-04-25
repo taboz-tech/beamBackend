@@ -60,6 +60,22 @@ const StudentSchema = new Schema(
       type: Boolean,
       default: false
     },
+    // Birth certificate fields
+    birthCertificate: {
+      data: Buffer,
+      contentType: String,
+      fileName: String,
+      fileSize: Number,
+      uploadDate: Date
+    },
+    // Death certificate fields (if applicable)
+    deathCertificate: {
+      data: Buffer,
+      contentType: String,
+      fileName: String,
+      fileSize: Number,
+      uploadDate: Date
+    }
   },
   { timestamps: true }
 );
