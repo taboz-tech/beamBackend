@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
-const BudgetAllocationModel = require("../models/budget_allocation_model");
+const BudgetAllocationModel = require("../models/allocations_model");
 const ActivityLog = require("../models/activity_model");
 
 // Create a new budget allocation
