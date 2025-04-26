@@ -170,17 +170,15 @@ router.delete("/:paymentId", async (req, res) => {
 // Approve/Update Payment by Receipt Number
 router.put("/receipt/:receiptNumber", async (req, res) => {
     try {
-      const { status } = req.body;
       const { receiptNumber } = req.params;
+      const updateFields = req.body; // all fields to update
   
-      if (!["pending", "completed", "failed", "refunded"].includes(status)) {
-        return res.status(400).json({ error: "Invalid status" });
-      }
+      // Optional: You can validate allowed fields manually if needed
   
       const payment = await PaymentModel.findOneAndUpdate(
         { receiptNumber },
-        { status },
-        { new: true }
+        updateFields,
+        { new: true, runValidators: true }
       ).populate(['student', 'school']);
   
       if (!payment) {
@@ -189,15 +187,15 @@ router.put("/receipt/:receiptNumber", async (req, res) => {
   
       await ActivityLog.create({
         user: req.user?._id,
-        action: "Update Payment Status",
-        details: `Updated payment ${receiptNumber} to ${status}`,
+        action: "Update Payment Details",
+        details: `Updated payment ${receiptNumber}`,
         status: "success",
       });
   
-      res.json({ message: "Payment status updated", payment });
+      res.json({ message: "Payment details updated", payment });
     } catch (error) {
       res.status(500).json({ error: "Internal Server Error", details: error.message });
     }
-  });
+  });  
 
 module.exports = router;
