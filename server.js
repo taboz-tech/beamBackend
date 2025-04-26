@@ -32,6 +32,8 @@ const initialize_router = require("./routes/initial_user");
 const student_router = require("./routes/student_router")
 const school_router = require("./routes/school_router")
 const payments_router = require("./routes/payment_router")
+const districts_router = require("./routes/district_routes")
+const allocations_router = require("./routes/allocations_router")
 const { initSocket } = require("./socket");
 
 //---- ROUTER APP USE IMPLEMENTATION ------
@@ -48,6 +50,8 @@ app.use(`${prefix}/initialize`, initialize_router);
 app.use(`${prefix}/students`, student_router);
 app.use(`${prefix}/schools`, school_router);
 app.use(`${prefix}/payments`, payments_router);
+app.use(`${prefix}/districts`, districts_router);
+app.use(`${prefix}/budget-allocations`, allocations_router)
 
 const server = app.listen(3067, () => {
   console.log("Server is running at port 3067");
