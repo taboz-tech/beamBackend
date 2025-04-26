@@ -20,7 +20,7 @@ const PaymentSchema = new Schema(
     },
     paymentType: {
       type: String,
-      enum: ["tuition", "examination", "transport", "uniform", "other"],
+      enum: ["Tuition", "Exam Fees", "Sports Fees"],
       required: true,
     },
     paymentMethod: {
