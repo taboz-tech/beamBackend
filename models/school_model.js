@@ -28,6 +28,11 @@ const SchoolSchema = new Schema(
       type: String,
       required: true,
     },
+    district: {
+      type: Schema.Types.ObjectId,
+      ref: "District",
+      required: true,
+    }
   },
   {
     timestamps: true, // Automatically creates createdAt and updatedAt fields

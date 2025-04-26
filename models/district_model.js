@@ -23,12 +23,7 @@ const DistrictSchema = new Schema(
       type: String,
       enum: ["active", "inactive"],
       default: "active"
-    },
-    district: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'District',
-        required: true
-      }
+    }
   },
   { timestamps: true }
 );
