@@ -1,16 +1,14 @@
 const express = require("express");
 const router = express.Router();
 const {
-  getLoggedInUsersAnalytics,
+  getAnalytics,
 } = require("../Functions/Analitics");
 
-// Route to get analytics
-router.get("/stats", async (req, res) => {
+// Comprehensive route for all analytics data
+router.get("/", async (req, res) => {
   try {
-    const userStats = await getLoggedInUsersAnalytics();
-    res.json({
-      userStats,
-    });
+    const analytics = await getAnalytics();
+    res.json(analytics);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

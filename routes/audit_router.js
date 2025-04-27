@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const mongoose = require("mongoose");
-const AuditTrailModel = require("../models/audit_trail_model");
+const AuditTrailModel = require("../models/audit_model");
 const SchoolModel = require("../models/school_model");
 const ActivityLog = require("../models/activity_model");
 
