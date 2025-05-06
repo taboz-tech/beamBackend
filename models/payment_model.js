@@ -25,7 +25,7 @@ const PaymentSchema = new Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["cash", "bank_transfer", "mobile_money", "cheque"],
+      enum: ["cash", "bank_transfer", "mobile_money", "cheque", "pending_approval"],
       required: true,
     },
     paymentDate: {
