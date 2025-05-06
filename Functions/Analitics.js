@@ -288,13 +288,31 @@ async function getDashboardAnalytics() {
         }
       }
       
+      // Calculate remaining balance for this category
+      const balance = budget.allocated - utilized;
+      const utilizationRate = budget.allocated > 0 ? (utilized / budget.allocated) * 100 : 0;
+      
       return {
         category: budget._id,
         allocated: budget.allocated,
         utilized: utilized,
-        utilizationRate: budget.allocated > 0 ? (utilized / budget.allocated) * 100 : 0
+        balance: balance,
+        utilizationRate: utilizationRate
       };
     });
+    
+    // NEW: Calculate overall budget balance
+    const totalUtilized = totalPaymentAmount || 0;
+    const totalBalance = totalAllocatedBudget - totalUtilized;
+    
+    // NEW: Create budget balance summary for pie chart
+    const budgetBalanceSummary = {
+      totalAllocated: totalAllocatedBudget,
+      totalUtilized: totalUtilized,
+      totalBalance: totalBalance,
+      utilizationRate: budgetUtilizationRate,
+      categoryBreakdown: budgetUtilizationByCategory
+    };
     
     // Create default empty arrays for metrics that might be empty
     let schoolFundingStats = [];
@@ -550,7 +568,8 @@ async function getDashboardAnalytics() {
         totalAllocatedBudget,
         budgetUtilizationRate,
         paymentCoverage,
-        paidStudentsCount
+        paidStudentsCount,
+        totalBalance // NEW: Added total budget balance
       },
       paymentAnalytics: {
         paymentsByType,
@@ -561,7 +580,8 @@ async function getDashboardAnalytics() {
       },
       budgetAnalytics: {
         budgetAllocationStatus,
-        budgetUtilizationByCategory
+        budgetUtilizationByCategory,
+        budgetBalanceSummary // NEW: Added budget balance summary
       },
       schoolFundingTable: schoolFundingStats,
       geographicDistribution: {
